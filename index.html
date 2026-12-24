@@ -254,7 +254,7 @@ function hasar(h,d,kim,o={}){ // h: vurulan
  if(!canli(h)||h.kacD>0)return;if(h.nobet){h.nobet=0;if(kim&&kim.hero){d=999;h.kal=0;h.sesiz=1}}
  const ar=kim?Math.abs(angD(Math.atan2(kim.x-h.x,kim.z-h.z),h.a)):0,yan=ar>1.9;
  if(kim)d*=1+cl((yer(kim.x,kim.z)-yer(h.x,h.z))*.12,-.2,.25);
- if(h.kal>0&&ar<1.15){if(o.agir){h.kal=0;h.sars=.6;h.cd=1.4;d*=.7;ses('kir')}else{ses('kalkan');parcala((h.x+(kim?kim.x:h.x))/2,yer(h.x,h.z)+1.35,(h.z+(kim?kim.z:h.z))/2,6);if(h.hero)sal=.12;return}}
+ if(h.kal>0&&ar<1.15){if(o.agir){h.kal=0;h.sars=.6;h.cd=1.4;d*=.7;ses('kir')}else{ses('kalkan');parcala((h.x+(kim?kim.x:h.x))/2,yer(h.x,h.z)+1.35,(h.z+(kim?kim.z:h.z))/2,6);if(h.hero){sal=.12;h.vt=t0}return}}
  if(kim&&!kim.hero)d*=1-.4*(kim.bl.yor||0)/100;if(kim&&!kim.hero&&!h.hero)d*=sv==3?.4:.6;if(yan)d*=1.5;if(h.hero)d*=komut?.3:.62;
  h.hp-=d;h.sars=Math.max(h.sars,.16);h.vt=t0;ses('et');parcala(h.x,yer(h.x,h.z)+1.3,h.z,3,3);
  if(kim){const g=(o.it||.6)/(h.tip=='atli'?3:1),l=Math.hypot(h.x-kim.x,h.z-kim.z)||1;h.vx+=(h.x-kim.x)/l*g*4;h.vz+=(h.z-kim.z)/l*g*4}
@@ -331,6 +331,7 @@ function girdi(){let x=G_.jx,y=G_.jy;if(tk.KeyD||tk.ArrowRight)x+=1;if(tk.KeyA||
 function heroYap(dt){const u=hero;u.kcd-=dt;u.kac-=dt;u.kacD-=dt;u.kombT-=dt;
  if(u.sil2>0){u.sil2-=dt;if(u.sil2<=.25&&!u.dg){u.dg=1;u.silah=u.silah=='yay'?'kilic':'yay';silahIk()}if(u.sil2<=0)u.dg=0}
  for(let i=O.length-1;i>=0;i--){const o=O[i];if(o.yer&&u.ok<20&&u.yayVar!==false&&Math.hypot(o.x-u.x,o.z-u.z)<1.5){O.splice(i,1);u.ok++;ses('al')}}
+ if(u.hp<u.max*.5&&t0-(u.vt??-9)>5)u.hp=Math.min(u.max*.5,u.hp+6*dt);
  if(u.yayVar!==false&&u.ok<20)for(const h of U)if(h.tak&&h.olu>.4&&!h.yok&&!h.yagma&&Math.hypot(h.x-u.x,h.z-u.z)<1.5){h.yagma=1;const n=Math.min(20-u.ok,h.tip=='okcu'?4:2);u.ok+=n;ses('al');if(!hk.ip)not('+'+n+' ok',1);if(u.ok>=20)break}
  if(komut){const e=yakin(3);u.cd-=dt;u.kal=e&&!u.v?.1:0;if(u.silah=='yay'){u.silah='kilic';silahIk()}if(e&&u.cd<0&&!u.v){vur();u.cd=1.1}savur(dt);return yuru(u,0,0,0,dt,e?Math.atan2(e.x-u.x,e.z-u.z):null)}
  let[dx,dz,jx]=girdi(),l=Math.min(1,Math.hypot(dx,dz))*(tk.ShiftLeft||tk.ShiftRight?.5:1),hz=(u.sur>.3?1.7:u.tip=='atli'?11:5.3)*l,yon=null;u.som=lerp(u.som||0,sv==9&&l>.05&&l<.62&&!u.sur&&u.tip!='atli'?1:0,1-Math.exp(-dt*8));
