@@ -36,6 +36,7 @@ Tarayıcıda çalışan, sade 3D deneme sürümü. Asıl grafikler için sonraki
 - Birliklerin morali ve yorgunluğu vardır. Koşmak yorar, durmak dinlendirir.
 - Düşman ölülerinin üzerinden geçince ok toplanır: okçudan 4, diğerlerinden 2, en fazla 20.
 - 5 saniye darbe almayan kahramanın canı yavaşça, en fazla yarıya kadar dolar.
+- At üstünde kılıç ve yay kullanılır, kalkan ve kaçınma yoktur. Hız kılıç hasarını %80'e kadar artırır, hızlı at yayayı ezer. Mızraklılar atlıya çok zarar verir.
 - Serbest dünyada nam 40 olunca çete reisi (10 asker), 120 olunca bey (20 asker) olunur. Her asker günde 1 altın yer; yenilince altının %30'u ve askerlerin yarısı gider.
 - İpuçları yalnızca bir kez gösterilir.
 
