@@ -32,6 +32,7 @@ Tarayıcıda çalışan, sade 3D deneme sürümü. Asıl grafikler için sonraki
 - Kılıçta altı hareket vardır, üçüncü vuruş güçlüdür. Ağır vuruş kalkanı kırar.
 - Mızrak atlıyı durdurur, atlı okçuyu ezer, okçu piyadeyi yıpratır. Yüksek yer ve arkadan vuruş avantajdır.
 - Birliklerin morali ve yorgunluğu vardır. Koşmak yorar, durmak dinlendirir.
+- Düşman ölülerinin üzerinden geçince ok toplanır: okçudan 4, diğerlerinden 2, en fazla 20.
 - İpuçları yalnızca bir kez gösterilir.
 
 ## Kodun yapısı

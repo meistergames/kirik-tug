@@ -331,6 +331,7 @@ function girdi(){let x=G_.jx,y=G_.jy;if(tk.KeyD||tk.ArrowRight)x+=1;if(tk.KeyA||
 function heroYap(dt){const u=hero;u.kcd-=dt;u.kac-=dt;u.kacD-=dt;u.kombT-=dt;
  if(u.sil2>0){u.sil2-=dt;if(u.sil2<=.25&&!u.dg){u.dg=1;u.silah=u.silah=='yay'?'kilic':'yay';silahIk()}if(u.sil2<=0)u.dg=0}
  for(let i=O.length-1;i>=0;i--){const o=O[i];if(o.yer&&u.ok<20&&u.yayVar!==false&&Math.hypot(o.x-u.x,o.z-u.z)<1.5){O.splice(i,1);u.ok++;ses('al')}}
+ if(u.yayVar!==false&&u.ok<20)for(const h of U)if(h.tak&&h.olu>.4&&!h.yok&&!h.yagma&&Math.hypot(h.x-u.x,h.z-u.z)<1.5){h.yagma=1;const n=Math.min(20-u.ok,h.tip=='okcu'?4:2);u.ok+=n;ses('al');if(!hk.ip)not('+'+n+' ok',1);if(u.ok>=20)break}
  if(komut){const e=yakin(3);u.cd-=dt;u.kal=e&&!u.v?.1:0;if(u.silah=='yay'){u.silah='kilic';silahIk()}if(e&&u.cd<0&&!u.v){vur();u.cd=1.1}savur(dt);return yuru(u,0,0,0,dt,e?Math.atan2(e.x-u.x,e.z-u.z):null)}
  let[dx,dz,jx]=girdi(),l=Math.min(1,Math.hypot(dx,dz))*(tk.ShiftLeft||tk.ShiftRight?.5:1),hz=(u.sur>.3?1.7:u.tip=='atli'?11:5.3)*l,yon=null;u.som=lerp(u.som||0,sv==9&&l>.05&&l<.62&&!u.sur&&u.tip!='atli'?1:0,1-Math.exp(-dt*8));
  if(l>.2&&!G_.bak)cy-=jx*dt*.9;
