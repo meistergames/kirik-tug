@@ -259,8 +259,8 @@ function hasar(h,d,kim,o={}){ // h: vurulan
  if(!canli(h)||h.kacD>0)return;if(h.nobet){h.nobet=0;if(kim&&kim.hero){d=999;h.kal=0;h.sesiz=1}}
  const ar=kim?Math.abs(angD(Math.atan2(kim.x-h.x,kim.z-h.z),h.a)):0,yan=ar>1.9;
  if(kim)d*=1+cl((yer(kim.x,kim.z)-yer(h.x,h.z))*.12,-.2,.25);
- if(h.kal>0&&ar<1.15){if(o.agir){h.kal=0;h.sars=.6;h.cd=1.4;d*=.7;ses('kir')}else{ses('kalkan');parcala((h.x+(kim?kim.x:h.x))/2,yer(h.x,h.z)+1.35,(h.z+(kim?kim.z:h.z))/2,6);if(h.hero){sal=.12;h.vt=t0}return}}
- if(kim&&!kim.hero)d*=1-.4*(kim.bl.yor||0)/100;if(kim&&!kim.hero&&!h.hero)d*=sv==3?.4:.6;if(yan)d*=1.5;if(h.hero)d*=(komut?.3:.62)*(h.zG||1);
+ if(h.kal>0&&ar<1.15){if(o.agir){h.kal=0;h.sars=.6;h.cd=1.4;d*=.7;ses('kir')}else{ses('kalkan');parcala((h.x+(kim?kim.x:h.x))/2,yer(h.x,h.z)+1.35,(h.z+(kim?kim.z:h.z))/2,6);if(h.hero){sal=.12;h.vt=t0}else if(kim&&kim.hero&&(h.blk=(h.blk||0)+1)>=2){h.blk=0;h.kal=0;h.kyok=1.6;h.sars=.4;ses('kir')}return}}
+ if(kim&&!kim.hero)d*=1-.4*(kim.bl.yor||0)/100;if(kim&&!kim.hero&&!h.hero)d*=sv==3?.4:.6;if(!h.hero)h.kyok=Math.max(h.kyok||0,.7);if(yan)d*=1.5;if(h.hero)d*=(komut?.3:.62)*(h.zG||1);
  h.hp-=d;h.sars=Math.max(h.sars,.16);h.vt=t0;ses('et');parcala(h.x,yer(h.x,h.z)+1.3,h.z,3,3);
  if(kim){const g=(o.it||.6)/(h.tip=='atli'?3:1),l=Math.hypot(h.x-kim.x,h.z-kim.z)||1;h.vx+=(h.x-kim.x)/l*g*4;h.vz+=(h.z-kim.z)/l*g*4}
  if(h.hero){$('kir').style.opacity=.7;sal=.25;if(h.hp<h.max*.35&&!h.yar){h.yar=1;for(const b of B)if(!b.tak)b.mor-=18;if(sv>1)not('Yaralandın! Askerlerin sarsıldı.')}}
@@ -275,14 +275,14 @@ function okYap(u,h){const y0=yer(u.x,u.z)+1.5*u.boy,d=Math.hypot(h.x-u.x,h.z-u.z
  okAt(u,u.x,y0,u.z,(x-u.x)/t,(y-y0)/t+.5*YC*t,(z-u.z)/t,TIP.okcu.dmg)}
 
 /* ---------- yapay zekâ ---------- */
-function hedefSec(u){let e=null,m=1e9;const b=u.bl;for(const h of U){if(h.tak==u.tak||!canli(h)||h.nobet)continue;let d=Math.hypot(h.x-u.x,h.z-u.z);
+function hedefSec(u){let e=null,m=1e9;const b=u.bl;for(const h of U){if(h.tak==u.tak||!canli(h)||h.nobet||h.hp>9000)continue;let d=Math.hypot(h.x-u.x,h.z-u.z);
   if(b.hb&&h.bl!=b.hb)d+=16;if(h.bl.kac)d+=14;if(u.tip=='atli')d+=h.tip=='okcu'?-10:h.tip=='mizrak'?9:0;if(h.hero&&sv==3)d+=3;if(h==u.hed)d-=1.5;if(d<m){m=d;e=h}}u.hed=e}
 function yerim(u){const b=u.bl;const i=b.sira.indexOf(u),n=b.sira.length,cn=Math.ceil(Math.sqrt(n*2)),a=b.tip=='atli'?2.3:1.45;let x=b.x,z=b.z,f=b.fa;
  if(b.emir=='izle'){f=hero.a;b.fa=f;x=hero.x-Math.sin(f)*3.2-Math.cos(f)*b.ofs;z=hero.z-Math.cos(f)*3.2+Math.sin(f)*b.ofs}
  const sx=(i%cn-(cn-1)/2)*a,sr=(i/cn|0)*a;return[x-Math.cos(f)*sx-Math.sin(f)*sr,z+Math.sin(f)*sx-Math.cos(f)*sr]}
 function dusun(u,dt){
  if(u.sabit)return yuru(u,0,0,0,dt);if(u.nobet)return nobetci(u,dt);if(u.bor>0)return boruCal(u,dt);const t=u.tip0=='okcu'?ATOK:TIP[u.tip],b=u.bl;let dx=0,dz=0,hz=t.hiz,yon=null;
- const yg=(b.yor||0)/100;u.cd-=dt*(1-.35*yg);u.kal-=dt;hz*=1-.25*yg;
+ const yg=(b.yor||0)/100;u.cd-=dt*(1-.35*yg);u.kal-=dt;u.kyok-=dt;hz*=1-.25*yg;
  if(b.kac){dz=u.tak?1:-1;dx=u.x*.02;hz*=1.1;u.hed=null;u.nis=0;if(Math.hypot(u.x,u.z)>57)u.yok=true;return yuru(u,dx,dz,hz,dt)}
  if(u.sars>.3)return yuru(u,0,0,0,dt);
  if((u.rt-=dt)<0||(u.hed&&!canli(u.hed))){u.rt=.35+R()*.25;hedefSec(u)}
@@ -305,7 +305,7 @@ function dusun(u,dt){
   else if(d>m*.88){dx=h.x-u.x;dz=h.z-u.z;if(d>6)yon=null}
   else{if(d<m*.5){dx=u.x-h.x;dz=u.z-h.z;hz*=.5}
    if(u.cd<=0&&!u.v){let n=0;if(h.hero)for(const x of U)if(x.v&&x.hed==h&&canli(x))n++;if(n<2){u.kal=0;u.v={k:u.tip=='mizrak'?1:[1,2,3,5,6][R()*5|0],t:0,d:u.reis?1.15:sv==1?.95:.8};u.cd=t.cd*(.8+R()*.6)}}
-   else if(u.kalkan&&u.kal<=0&&u.cd>.45&&!u.v&&R()<dt*1.5)u.kal=.5+R()*.6}}
+   else if(u.kalkan&&u.kal<=0&&!(u.kyok>0)&&u.cd>.45&&!u.v&&R()<dt*1.5)u.kal=.5+R()*.6}}
  else{u.nis=0;if(takip&&Math.hypot(yx-u.x,yz-u.z)>.5){dx=yx-u.x;dz=yz-u.z;const l=Math.hypot(dx,dz);if(l<2)hz*=.6;else if(b.emir=='izle')hz=Math.max(hz,l>4?6:hz)}else if(takip)yon=b.fa}
  if(b.kos&&!u.v&&(!h||d>5)&&!(u.gec>0))hz*=u.tip=='atli'?1.35:1.75;if(u.v)hz*=.35;yuru(u,dx,dz,hz,dt,yon)}
 function yuru(u,dx,dz,hz,dt,yon=null){const l=Math.hypot(dx,dz),k=1-Math.exp(-dt*(u.tip=='atli'?2.2:9));if(l>0){dx=dx/l*hz;dz=dz/l*hz}
@@ -739,8 +739,8 @@ function bindir(u,a){if(a){u.tip0??=u.tip;u.tip='atli'}else if(u.tip0){u.tip=u.t
 function atGec(){if(hk.as!=20||donuk||komut||oyun!='oyna'||!canli(hero))return;const a=hero.tip!='atli';if(a){hero.tip='atli';ipBit('dat')}else hero.tip='kilic';hero.v=null;hero.ger=hero.sarj=hero.don=0;G_.at=false;
  for(const b of B)if(!b.tak){b.kos=a;for(const u of b.u)bindir(u,a)}hDug();ses('cek');tozla(hero.x,hero.z);$('at').textContent=a?'Attan in':'Ata bin'}
 function eskiya(t,x,z,o){const b=bolum(1,t,1,x,z);b.moralsiz=true;const u=b.u[0];Object.assign(u,{nobet:1,far:0,gor:13,a:R()*6,ev:[x,z],x,z},o);return u}
-function kampKur(i){const k=KAMP[i];if(D.kamp[i])return;k.k.forEach((t,j)=>{const a=j/k.k.length*2*PI,r=3+j%3*1.6,x=k.x+Math.sin(a)*r,z=k.z+Math.cos(a)*r;eskiya(t,x,z,{ki:i,a:a+(j%2?PI:0),tur:j%4==1?[[k.x+Math.sin(a)*11,k.z+Math.cos(a)*11],[k.x+Math.sin(a+1.6)*11,k.z+Math.cos(a+1.6)*11]]:null})});
- if(k.reis)eskiya('kilic',k.x,k.z-1.5,{ki:i,reis:1,boy:1.24,hp:150+i*55,max:150+i*55,renk:REIS,rAd:k.reis})}
+function kampKur(i){const k=KAMP[i];if(D.kamp[i])return;const ol=(D.ol??=[[],[],[]])[i];k.k.forEach((t,j)=>{if(ol.includes(j))return;const a=j/k.k.length*2*PI,r=3+j%3*1.6,x=k.x+Math.sin(a)*r,z=k.z+Math.cos(a)*r;eskiya(t,x,z,{ki:i,kj:j,a:a+(j%2?PI:0),tur:j%4==1?[[k.x+Math.sin(a)*11,k.z+Math.cos(a)*11],[k.x+Math.sin(a+1.6)*11,k.z+Math.cos(a+1.6)*11]]:null})});
+ if(k.reis&&!ol.includes(99))eskiya('kilic',k.x,k.z-1.5,{ki:i,kj:99,reis:1,boy:1.24,hp:150+i*55,max:150+i*55,renk:REIS,rAd:k.reis})}
 function ceteCik(){let x,z,n=0;do{const a=R()*2*PI,r=45+R()*55;x=Math.sin(a)*r;z=Math.cos(a)*r}while(n++<30&&(Math.hypot(x-hero.x,z-hero.z)<50||KAMP.some(k=>Math.hypot(k.x-x,k.z-z)<25)));
  const av=D.nam>=40&&R()<.45,s=Math.min(9,3+(D.nam/28|0)),at=R()<.35,a=R()*6,no=hk.cn=(hk.cn||0)+1;for(let i=0;i<s;i++){const dx=(i%3-1)*1.7,dz=(i/3|0)*1.7;eskiya(at?'atli':['kilic','mizrak','okcu'][i%3],x+dx,z+dz,{cete:no,av,gor:av?20:16,tur:[[x+dx,z+dz],[cl(x+Math.sin(a)*35,-95,95)+dx,cl(z+Math.cos(a)*35,-95,95)+dz]]})}
  if(av&&!H_av){H_av=1;soyle('Namın Kızılova’ya ulaştı. Peşine avcı taktılar.',4)}}
@@ -778,7 +778,7 @@ function dAdim(dt){
  const u=hero,uz=(x,z)=>Math.hypot(x-u.x,z-u.z);
  for(const a of U){if(!canli(a)||a.x*a.x+a.z*a.z>520)continue;for(const e of evler){const x=a.x-e.x,z=a.z-e.z,q=x*x+z*z;if(q<9&&q>.01){const l=Math.sqrt(q);a.x=e.x+x/l*3;a.z=e.z+z/l*3}}}
  // ödül, kaçış, avcı
- let yakinD=0;for(const h of U){if(!h.tak)continue;const d=uz(h.x,h.z);if(h.olu){if(!h.odul){h.odul=1;h.reis?kazan(25,15,h.rAd+' düştü! +25 altın, +15 nam'):kazan(2,1)}continue}if(!canli(h))continue;
+ let yakinD=0;for(const h of U){if(!h.tak)continue;const d=uz(h.x,h.z);if(h.olu){if(!h.odul){h.odul=1;if(h.ki!=null)D.ol[h.ki].push(h.kj);h.reis?kazan(25,15,h.rAd+' düştü! +25 altın, +15 nam'):kazan(2,1)}continue}if(!canli(h))continue;
   if(!h.nobet){if(d<30)yakinD++;if(d>65){h.nobet=1;h.far=0;h.av=0;h.v=null;h.tur=[h.ev,[h.ev[0]+3,h.ev[1]+2]]}}else if(h.av){h.tur=[[u.x+(h.id%3-1)*2,u.z],[u.x,u.z]]}}
  KAMP.forEach((k,i)=>{if(!D.kamp[i]&&!U.some(h=>h.ki==i&&canli(h))){D.kamp[i]=1;soyle(k.ad+' dağıldı. Ganimet sandıkta.',4);ses('zafer');dKaydet()}k.san.visible=!D.al[i]});
  // yoldaşlar ve dinlenme
@@ -790,7 +790,8 @@ function dAdim(dt){
  D.t+=dt;if(D.t>=GUN){D.t-=GUN;sabahOl()}if((hk.dt-=dt)<0){hk.dt=.4;gokyuzu();
   const k=KAMP.reduce((a,b)=>uz(b.x,b.z)<uz(a.x,a.z)?b:a);atesKoy(k.x,k.z,55);HAZ.forEach((h,i)=>{if(!D.haz[i]&&uz(h.x,h.z)<26)parcala(h.x,yer(h.x,h.z)+.6,h.z,3,3)});$('kom').classList.toggle('hide',erSay()<8&&!komut)}
  // görev ve etkileşim
- const g=GOR[D.g]();hk.gorev=yakinD?yakinD+' düşman':g[0];if(D.isr&&uz(...D.isr)<7)D.isr=null;hk.hed=yakinD?null:D.isr||g[1];
+ const g=GOR[D.g]();hk.gorev=yakinD?yakinD+' düşman':g[0];if(D.isr&&uz(...D.isr)<7)D.isr=null;{const kk=U.filter(h=>h.ki!=null&&canli(h)&&!D.isr&&uz(KAMP[h.ki].x,KAMP[h.ki].z)<45),n=kk.length&&kk.filter(h=>h.ki==kk[0].ki);
+  if(n&&n.length<=3&&D.ol[n[0].ki].length){const y=n.reduce((a,b)=>uz(b.x,b.z)<uz(a.x,a.z)?b:a);hk.hed=[y.x,y.z];hk.gorev=KAMP[y.ki].ad+' · '+n.length+' kişi kaldı'}else hk.hed=yakinD?null:D.isr||g[1]}
  let e=null;if(!yakinD)for(const n of hk.nok)if((!n.v||n.v())&&uz(...n.p)<n.r){e=n;break}hk.etk=e?{x:e.p[0],z:e.p[1],ad:e.ad,fn:e.fn,r:e.r}:null;if(hk.ip=='dkom'&&komut)ipBit('dkom')}
 // harita
 function harita(){if(donuk||oyun!='oyna'||hk.as!=20)return;donuk=true;sifirla();const p=(x,z)=>[(-x).toFixed(1),(-z).toFixed(1)],nk=(x,z,r,c,ad,d)=>{const[a,b]=p(x,z);return`<g data-x="${x}" data-z="${z}"><circle cx="${a}" cy="${b}" r="15" fill="transparent"/><circle cx="${a}" cy="${b}" r="${r}" fill="${c}" ${d||''}/><text x="${a}" y="${+b+r+8}">${ad}</text></g>`};
