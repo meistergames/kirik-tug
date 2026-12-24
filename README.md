@@ -38,7 +38,7 @@ Tarayıcıda çalışan, sade 3D deneme sürümü. Asıl grafikler için sonraki
 - 5 saniye darbe almayan kahramanın canı yavaşça, en fazla yarıya kadar dolar.
 - Düşman koyu kızıl giyer ve başında kırmızı işaret taşır; dostlar mavi/yeşil giyer, mavi işaret taşır.
 - At üstünde kılıç ve yay kullanılır, kalkan ve kaçınma yoktur. Hız kılıç hasarını %80'e kadar artırır, hızlı at yayayı ezer. Mızraklılar atlıya çok zarar verir.
-- Serbest dünyada nam 40 olunca çete reisi (10 asker), 120 olunca bey (20 asker) olunur. Her asker günde 1 altın yer; yenilince altının %30'u ve askerlerin yarısı gider.
+- Serbest dünyada nam 40 olunca çete reisi (10 asker), 120 olunca bey (20 asker) olunur. Asker, yollardaki gönüllülerden bedava ya da er meydanından altınla bulunur. Her asker günde 1 altın yer; yenilince altının %30'u ve askerlerin yarısı gider.
 - İpuçları yalnızca bir kez gösterilir.
 
 ## Kodun yapısı
