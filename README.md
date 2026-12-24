@@ -8,6 +8,7 @@ Tarayıcıda çalışan, sade 3D deneme sürümü. Asıl grafikler için sonraki
 
 - **1. bölüm, Meydandan Sonra:** uyanış, kırık tuğ, iki nöbetçi, atla ya da ormandan kaçış, mağarada Tilbe
 - **2. bölüm, Aldağ Düşmedi:** Kavakaltı köyü, gece baskını, köy savunması, tuğun dikilmesi
+- **3. bölüm, Serbest Aldağ:** serbest dünya; Kavakaltı köyü, 3 çete kampı, 3 gizli hazine, gezen çeteler, nam, altın, asker toplama, gündüz ve gece
 - **Üç ayrı savaş:** Kaçak, Yoldaşlar, Komutan
 
 ## Çalıştırma
@@ -25,6 +26,7 @@ Tarayıcıda çalışan, sade 3D deneme sürümü. Asıl grafikler için sonraki
 | Kalkan, kaçın, silah | Yuvarlak düğmeler | Sağ tık, boşluk, Q |
 | Emirler, komutan | Üstteki düğmeler | 1 2 3, C |
 | Al / konuş | Ortadaki düğme | E |
+| Ata bin, harita (serbest dünya) | Üstteki düğmeler | F, M |
 
 ## Oyunun temel kuralları
 
@@ -34,17 +36,19 @@ Tarayıcıda çalışan, sade 3D deneme sürümü. Asıl grafikler için sonraki
 - Birliklerin morali ve yorgunluğu vardır. Koşmak yorar, durmak dinlendirir.
 - Düşman ölülerinin üzerinden geçince ok toplanır: okçudan 4, diğerlerinden 2, en fazla 20.
 - 5 saniye darbe almayan kahramanın canı yavaşça, en fazla yarıya kadar dolar.
+- Serbest dünyada nam 40 olunca çete reisi (10 asker), 120 olunca bey (20 asker) olunur. Her asker günde 1 altın yer; yenilince altının %30'u ve askerlerin yarısı gider.
 - İpuçları yalnızca bir kez gösterilir.
 
 ## Kodun yapısı
 
-Her şey `index.html` içinde, başlık yorumlarıyla ayrılmış bölümlerdedir: sahne, figür parçaları, birimler, yapay zekâ, kahraman, adım, arayüz, girişler, ses, çizim, 1. bölüm, 2. bölüm.
+Her şey `index.html` içinde, başlık yorumlarıyla ayrılmış bölümlerdedir: sahne, figür parçaları, birimler, yapay zekâ, kahraman, adım, arayüz, girişler, ses, çizim, 1. bölüm, 2. bölüm, serbest dünya.
 
-Tarayıcıda kalan kayıtlar: `kt_hikaye` (kaldığın yer), `kt_b1` ve `kt_b2` (bölüm seçimleri), `kt_ipucu` (görülen ipuçları).
+Tarayıcıda kalan kayıtlar: `kt_hikaye` (kaldığın yer), `kt_b1` ve `kt_b2` (bölüm seçimleri), `kt_dunya` (serbest dünya), `kt_ipucu` (görülen ipuçları).
 
 ## Açık işler
 
 - Görsel stil kararı ve Unity'ye geçiş
 - Köy savunması ve atlı kovalamaca kolay olabilir
 - Gerçek telefonda akıcılık denemesi
-- 3. bölüm: Alagün'ün izinde
+- Ulukaya Kalesi kuşatması ve Alagün'le hesaplaşma
+- Büyük harita (Unity'de)
