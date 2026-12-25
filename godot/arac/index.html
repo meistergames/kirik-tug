@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Kırık Tuğ · Godot savaşı</title>
+<meta name="claude:search" content="Kırık Tuğ oyununun Godot ile yapılmış üç boyutlu savaş denemesi. Oyuncu kızıl pelerinli savaşçıyı yönetir, 40, 60 veya 100 askerin çarpıştığı meydanda kılıç kullanır. Savaş bitince telefonun kare hızı gösterilir. Türkçe, ortaçağ havasında aksiyon oyunu.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1a20;color:#f1e6d6;font:600 15px/1.4 system-ui,sans-serif;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;outline:none;touch-action:none}
+#y{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:#2a1a20;text-align:center;padding:20px}
+#y b{font:800 40px/1 Georgia,serif}#c{width:220px;height:6px;background:#0006;border-radius:3px;overflow:hidden}#c i{display:block;height:100%;width:2%;background:#c79a4a}
+</style></head><body><canvas id="canvas"></canvas>
+<div id="y"><b>Kırık Tuğ</b><div id="c"><i></i></div><span id="m">İlk açılışta yaklaşık 40 MB iniyor</span></div>
+<script src="oyun.js"></script>
+<script>
+const $=i=>document.getElementById(i),hata=t=>{$('y').style.display='grid';$('c').style.display='none';$('m').textContent=t};
+const eksik=Engine.getMissingFeatures({threads:false});
+if(eksik.length)hata('Bu tarayıcı oyunu açamıyor: '+eksik.join(', '));
+else new Engine({args:[],canvas:$('canvas'),canvasResizePolicy:2,executable:'oyun',mainPack:'oyun.pck',focusCanvas:true,fileSizes:{"oyun.pck":@PCK,"oyun.wasm":@WASM}}).startGame({onProgress(a,b){if(!b)return;$('c').firstChild.style.width=Math.max(2,a/b*100)+'%';if(a>=b)$('m').textContent='Ordular hazırlanıyor…'}})
+.then(()=>{$('y').style.display='none'},e=>hata('Oyun açılamadı. Sayfayı yenile. ('+(e.message||e)+')'));
+</script></body></html>

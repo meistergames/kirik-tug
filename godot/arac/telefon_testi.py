@@ -1,0 +1,21 @@
+import http.server,threading
+from playwright.sync_api import sync_playwright
+class Q(http.server.SimpleHTTPRequestHandler):
+    def __init__(s,*a,**k):super().__init__(*a,directory='site',**k)
+    def log_message(s,*a):pass
+sv=http.server.ThreadingHTTPServer(('127.0.0.1',8124),Q);threading.Thread(target=sv.serve_forever,daemon=True).start()
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+    g=b.new_context(viewport={'width':390,'height':760},device_scale_factor=1,has_touch=True,is_mobile=True).new_page()
+    g.on('pageerror',lambda e:print('HATA',str(e)[:300]));g.on('console',lambda m:m.type in('error','warning') and print('KONSOL',m.text[:300]))
+    g.goto('http://127.0.0.1:8124/index.html');g.wait_for_function("document.getElementById('y').style.display=='none'||document.getElementById('c').style.display=='none'",timeout=120000);g.wait_for_timeout(9000);g.screenshot(path='w0.png')
+    # kart dik ekranda döner: 'Savaşa gir' mantıksal ortada, y~0.8
+    c=g.context.new_cdp_session(g)
+    def dok(x,y,t=250):
+        c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]});g.wait_for_timeout(t);c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});g.wait_for_timeout(1500)
+    dok(390-295,380,900);g.wait_for_timeout(5000);g.screenshot(path='w1.png')
+    c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':130,'y':120,'id':1}]});g.wait_for_timeout(600)
+    c.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':174,'y':120,'id':1}]});g.wait_for_timeout(9000)
+    c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':174,'y':120,'id':1},{'x':70,'y':690,'id':2}]});g.wait_for_timeout(1500);g.screenshot(path='w2.png');b.close()
+import cv2,numpy as np
+cv2.imwrite('w.png',np.vstack([cv2.rotate(cv2.imread(f'w{i}.png'),cv2.ROTATE_90_COUNTERCLOCKWISE) for i in range(3)]))
