@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>Kırık Tuğ · Görünüş denemesi</title>
-<meta name="claude:search" content="Kırık Tuğ oyununun yeni görünüşünü gösteren oynanabilir 3D sahne. Oyuncu kırmızı pelerinli bir savaşçıyla akşam ışığındaki bir ortaçağ köyünde yürür, kılıç sallar, ata biner ve kalabalık ekleyerek telefonunun akıcılığını ölçer. Ciddi, yetişkin, stilize bir görünüşü vardır.">
+<meta name="claude:search" content="Kırık Tuğ oyununun yeni görünüşünü gösteren oynanabilir 3D sahne. Oyuncu kırmızı pelerinli bir savaşçıyla akşam ışığındaki bir ortaçağ köyünde yürür, kılıç sallar, ata biner ve yüz askere kadar çıkan savaş testiyle telefonunun akıcılığını ölçer. Ciddi, yetişkin, stilize bir görünüşü vardır.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@800&family=Alegreya+Sans:wght@500;700&display=swap">
 <style>
@@ -12,8 +12,10 @@ button{font:inherit;color:inherit;border:0;min-height:40px;padding:0 12px;border
 #vur{position:absolute;right:30px;bottom:26px;width:92px;height:92px;border-radius:50%;background:#b3202acc;border:2px solid #fff6;font-size:17px}
 #joy{position:absolute;width:108px;height:108px;margin:-54px;border-radius:50%;border:2px solid #fff6;background:#2a1a2055}#joy i{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:#fff4e6b0}
 #yuk{position:absolute;inset:0;background:#2a1a20;display:grid;place-content:center;text-align:center;gap:12px;transition:opacity .8s}#yuk b{font:800 40px/1 Alegreya,serif}#yuk div{height:6px;background:#fff2;border-radius:3px;overflow:hidden}#yuk i{display:block;height:100%;width:0;background:#c8242f}
+#sav{background:#c79a4a;color:#2a1a20}#mes{position:absolute;left:50%;top:58px;transform:translateX(-50%);text-shadow:0 1px 3px #000;font-size:16px;white-space:nowrap}
+#sonuc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#2a1a20f0;padding:14px 20px;border-radius:8px;width:min(400px,80%);max-height:94%;overflow:auto}#sonuc b{font:800 19px/1.2 Alegreya,serif}#sonuc table{width:100%;margin:8px 0;border-collapse:collapse;font-variant-numeric:tabular-nums}#sonuc th,#sonuc td{text-align:left;padding:2px 0;border-bottom:1px solid #fff2}#sonuc p{font-weight:500;font-size:13px;margin-bottom:8px}#sonuc button{background:#b3202a}
 .hide{display:none!important}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-</head><body><div id="s"><canvas id="c"></canvas><div id="bil"></div><div id="ust"><button id="isik">Gece</button><button id="at">Ata bin</button><button id="kal">+10 asker</button></div><button id="vur">Vur</button><div id="joy" class="hide"><i></i></div><div id="yuk"><b>Kırık Tuğ</b><span id="ym">Köy hazırlanıyor…</span><div><i id="yb"></i></div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","meshoptimizer":"https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_simplifier.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body><div id="s"><canvas id="c"></canvas><div id="bil"></div><div id="ust"><button id="sav">Savaş testi</button><button id="isik">Gece</button><button id="at">Ata bin</button><button id="kal">+10 asker</button></div><div id="mes"></div><div id="sonuc" class="hide"></div><button id="vur">Vur</button><div id="joy" class="hide"><i></i></div><div id="yuk"><b>Kırık Tuğ</b><span id="ym">Köy hazırlanıyor…</span><div><i id="yb"></i></div></div></div>
 <script type="module" src="sahne.js"></script></body></html>
