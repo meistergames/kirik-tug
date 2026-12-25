@@ -8,6 +8,10 @@ var gokm := ShaderMaterial.new()
 var gece := false
 var harita := "kavakalti"
 var izg := PackedFloat32Array()  # büyük haritada yükseklik ızgarası (1 m)
+var kutular: Array = []  # duvarlar: [x0, x1, z0, z1, yükseklik]
+var kapi: Node3D
+var acik := true
+var dag_m: ShaderMaterial
 var agac := {}  # 4 m kareler: gövdeye çarpma
 var ortam_ad := ""
 var taban_isik := 1.0
@@ -44,6 +48,11 @@ func yol(x: float, z: float) -> float:
 			var y := Geometry2D.get_closest_point_to_segment(q, YL[i], YL[i + 1])
 			m = maxf(m, clampf(1.7 - y.distance_to(q) * 0.55, 0, 1))
 		return m
+	if harita == "ulukaya":
+		var m := clampf(1.7 - absf(x - sin(z * 0.1) * 0.8) * 0.42, 0, 1) * float(z < 72)
+		if absf(x) < 27 and z > 34 and z < 80:
+			m = maxf(m, 0.85 + 0.15 * sin(x) * sin(z * 0.8))
+		return maxf(m, clampf(1.2 - Vector2(x * 0.7, z + 36).length() / 14.0, 0, 0.9))
 	if harita == "aldag":
 		var q := Vector2(x, z)
 		var m := maxf(clampf(1.7 - Vector2(x, z - 1).length() / 5.2, 0, 1), clampf(1.5 - q.distance_to(Vector2(3, -20)) / 7.0, 0, 0.9))
@@ -74,6 +83,12 @@ func yer(x: float, z: float) -> float:
 		return lerpf(lerpf(izg[o], izg[o + 1], fx), lerpf(izg[o + 240], izg[o + 241], fx), fz)
 	if harita == "magara":
 		return 0.0
+	if harita == "ulukaya":
+		var rr := sqrt(x * x + (z - 20) * (z - 20))
+		var ic := maxf(absf(x) - 27, absf(z - 56) - 22)  # kale düzlüğü
+		var k := smoothstep(2.0, 20.0, ic)
+		var ham := 0.6 * sin(x * 0.07 + 1) * cos(z * 0.06) + 0.25 * sin(x * 0.21 + z * 0.15)
+		return lerpf(2.2, ham * clampf((absf(x) - 6) / 14, 0.25, 1), k) + maxf(0, rr - 82) * 0.55 + maxf(0, z - 84) * 0.8
 	if harita == "aldag":
 		var dd := DERE_D(Vector2(x, z))
 		return aldag_ham(x, z) - (1.15 * exp(-dd * dd / 6.0) if dd < 7 else 0.0)
@@ -109,14 +124,14 @@ func _ready() -> void:
 	add_child(we)
 	gunes.shadow_enabled = true
 	gunes.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	gunes.directional_shadow_max_distance = 34
+	gunes.directional_shadow_max_distance = 42
 	gunes.shadow_bias = 0.06
 	gunes.shadow_normal_bias = 1.2
 	add_child(gunes)
 	ates.light_color = Color("#ff8a3c")
 	ates.omni_range = 15
 	add_child(ates)
-	if harita == "aldag":
+	if harita in ["aldag", "ulukaya"]:
 		var q := PackedFloat32Array()
 		q.resize(240 * 240)
 		for j in 240:
@@ -129,6 +144,10 @@ func _ready() -> void:
 	yerlestir()
 	if harita == "kavakalti":
 		ates_koy(4.2, 3, 1.0)
+	elif harita == "ulukaya":
+		ates_koy(-9, 52, 1.0)
+		for q in [[-4.2, 30.6], [4.2, 30.6], [-5, 66.6], [5, 66.6]]:
+			ates_koy(q[0], q[1], 0.42, 1.6)
 	elif harita == "aldag":
 		ates_koy(4.2, 3, 1.0)
 		for q in [[-50, 28], [52, -22], [-66, -78]]:
@@ -142,6 +161,8 @@ func _ready() -> void:
 	else:
 		ates_koy(-1.7, 2.4, 0.9)
 	yagmur_kur()
+	if harita != "magara":
+		daglar()
 	isik(false)
 
 
@@ -168,6 +189,7 @@ func ortam(k: String) -> void:
 	env.fog_depth_begin = o.s0
 	env.fog_depth_end = o.s1
 	taban = o.at
+	dag_renk(Color(o.sr), Color(o.a))
 	yagmur.visible = k == "firtina"
 	sim_t = 7.0 if k == "firtina" else 1e9
 
@@ -194,6 +216,13 @@ func ortam_ara(x: String, y: String, k: float) -> void:  # iki ortam arası yumu
 		env.fog_depth_begin = lerpf(p.s0, q.s0, k)
 		env.fog_depth_end = lerpf(p.s1, q.s1, k)
 	taban = lerpf(p.at, q.at, k)
+	dag_renk(r.call("sr"), r.call("a"))
+
+
+func dag_renk(sis: Color, ufuk: Color) -> void:
+	if dag_m:
+		dag_m.set_shader_parameter("sis", sis)
+		dag_m.set_shader_parameter("ufuk", ufuk)
 
 
 func simsek() -> void:
@@ -322,7 +351,7 @@ func uzak_bak(v: bool) -> void:  # komutan yukarıdan bakarken sis çekilir
 	var o: Dictionary = ORT[ortam_ad]
 	env.fog_depth_begin = o.s0 + (45.0 if v else 0.0)
 	env.fog_depth_end = o.s1 + (90.0 if v else 0.0)
-	gunes.directional_shadow_max_distance = 85.0 if v else 34.0
+	gunes.directional_shadow_max_distance = 85.0 if v else 42.0
 
 
 func zemin() -> void:
@@ -500,6 +529,9 @@ func kur() -> void:
 	if harita == "aldag":
 		aldag()
 		return
+	if harita == "ulukaya":
+		ulukaya()
+		return
 	ev(-11, 4, PI / 2)
 	ev(-10, 16, PI * 0.62, 2)
 	ev(11, 2, -PI / 2, 2)
@@ -627,7 +659,7 @@ func aldag() -> void:
 	serp(["Pine_3", "Pine_1"], 70, func(q): return q.length() > 104 and absf(q.x + 4) > 6, 1.2, 1.9)
 	serp(["Bush_Common", "Fern_1", "Bush_Common"], 130, func(q): return acik.call(q, 2.5), 0.4, 0.95)
 	serp(["Rock_Medium_1", "Rock_Medium_2"], 70, func(q): return acik.call(q, 3.0), 0.3, 1.5)
-	serp(["Grass_Common_Short", "Grass_Common_Tall", "Grass_Common_Short"], 1500, func(q): return yol(q.x, q.y) < 0.3 and DERE_D(q) > 1.5 and q.length() > 16 and q.length() < 104, 0.28, 0.55)
+	serp(["Grass_Common_Short", "Grass_Common_Tall", "Grass_Common_Short"], 2300, func(q): return yol(q.x, q.y) < 0.3 and DERE_D(q) > 1.5 and q.length() > 16 and q.length() < 104, 0.28, 0.55)
 	# derenin kıyı taşları
 	for i in 70:
 		var t := zar.randf() * (DERE.size() - 1.001)
@@ -649,6 +681,278 @@ func aldag() -> void:
 			var a := i / 7.0 * TAU + 0.2
 			duz("e_tas", Vector2(q[0] + sin(a) * 3.6, q[1] + cos(a) * 3.6), a, 0.75 + (i * 5 % 4) * 0.13)
 	su()
+
+
+# ---------- Ulukaya ----------
+func duvarda(p: Vector3) -> bool:
+	var y0 := yer(0, 34)
+	for q in kutular:
+		if p.x > q[0] and p.x < q[1] and p.z > q[2] and p.z < q[3] and p.y < y0 + q[4]:
+			return true
+	return not acik and harita == "ulukaya" and absf(p.x) < 3 and absf(p.z - 34.5) < 0.6 and p.y < y0 + 5
+
+
+func kutu_carp(u: RefCounted, p: float) -> void:
+	for q in kutular if acik or harita != "ulukaya" else kutular + [[-3.0, 3.0, 33.9, 35.1, 5.0]]:
+		if u.x > q[0] - p and u.x < q[1] + p and u.z > q[2] - p and u.z < q[3] + p:
+			var s := [u.x - q[0] + p, q[1] + p - u.x, u.z - q[2] + p, q[3] + p - u.z]
+			var m: float = s.min()
+			match s.find(m):
+				0: u.x -= m
+				1: u.x += m
+				2: u.z -= m
+				3: u.z += m
+
+
+func kapi_yol(ax: float, az: float, x: float, z: float) -> Vector2:
+	var a := az < 34.5
+	if a == (z < 34.5) or absf(ax) > 42:
+		return Vector2(x, z)
+	if absf(ax) < 2.2:
+		return Vector2(ax * 0.4, 41 if a else 28)
+	return Vector2(0, 30.5 if a else 38.5)
+
+
+func kamera_engel(b: Vector3, p: Vector3) -> Vector3:  # kamera duvarın içine girmesin
+	if kutular.is_empty() and evler.is_empty():
+		return p
+	for i in range(3, 15):
+		var q := b.lerp(p, i / 14.0)
+		var en := kutular.size() > 0 and duvarda(q)
+		if not en:
+			for e in evler:
+				if Vector2(q.x, q.z).distance_to(e) < 4.1 and q.y < yer(e.x, e.y) + 5.0:
+					en = true
+					break
+		if en:
+			return b.lerp(p, (i - 1.2) / 14.0)
+	return p
+
+
+func kapi_ac(v: bool) -> void:
+	acik = v
+	kapi.visible = not v
+	kapi.rotation = Vector3.ZERO
+
+
+func kapi_salla(n: int) -> void:
+	kapi.rotation.x = 0.03 * n
+	var t0 := create_tween()
+	t0.tween_property(kapi, "rotation:x", 0.012 * n, 0.25)
+
+
+func kapi_kir() -> void:
+	acik = true
+	var t0 := create_tween()
+	t0.tween_property(kapi, "rotation:x", PI / 2 - 0.03, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+
+func burc_tugu() -> void:
+	var d := MeshInstance3D.new()
+	d.mesh = load("res://model/e_tug0.res")
+	d.material_override = renkli()
+	d.transform = Transform3D(Basis.from_scale(Vector3.ONE * 3.4), Vector3(0, yer(0, 74) + 13.2, 70.6))
+	add_child(d)
+
+
+func tas_m(ad: String, renk: Color, olcu: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	for k in P:
+		for q in P[k]:
+			var me: Mesh = q[0]
+			for i in me.get_surface_count():
+				var b := me.surface_get_material(i) as BaseMaterial3D
+				if b and b.resource_name == ad:
+					m.albedo_texture = b.albedo_texture
+					m.normal_enabled = b.normal_enabled
+					m.normal_texture = b.normal_texture
+	m.albedo_color = renk
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * olcu
+	m.roughness = 0.95
+	return m
+
+
+func ulukaya() -> void:
+	var y0 := yer(0, 34)
+	kutular = [[-28.0, -3.0, 33.0, 36.0, 6.2], [3.0, 28.0, 33.0, 36.0, 6.2], [-28.6, -25.4, 33.0, 80.0, 6.2], [25.4, 28.6, 33.0, 80.0, 6.2], [-28.0, 28.0, 77.4, 80.6, 6.2], [-6.8, 6.8, 69.8, 78.2, 13.0]]
+	var tas := tas_m("MI_UnevenBrick", Color("#b4aca2"), 0.34)
+	var koyu := tas_m("MI_RockTrim", Color("#8c857e"), 0.3)
+	var kiremit := tas_m("MI_RoundTiles", Color("#a8604a"), 0.4)
+	var ahsap := tas_m("MI_WoodTrim", Color("#8a6a50"), 0.5)
+	var s := {}
+	for k in ["tas", "koyu", "kiremit", "ahsap", "bosluk"]:
+		s[k] = SurfaceTool.new()
+	var kt := func(k: String, w: float, h: float, d: float, x: float, y: float, z: float, a := 0.0):
+		var b := BoxMesh.new()
+		b.size = Vector3(w, h, d)
+		s[k].append_from(b, 0, Transform3D(Basis(Vector3.UP, a), Vector3(x, y0 + y, z)))
+	var sl := func(k: String, r0: float, r1: float, h: float, x: float, y: float, z: float, n := 20):
+		var b := CylinderMesh.new()
+		b.top_radius = r0
+		b.bottom_radius = r1
+		b.height = h
+		b.radial_segments = n
+		b.rings = 1
+		s[k].append_from(b, 0, Transform3D(Basis.IDENTITY, Vector3(x, y0 + y + h / 2, z)))
+	# sur: gövde, yürüyüş yolu, mazgallar. d: dış yüz yönü
+	var sur := func(x0: float, z0: float, x1: float, z1: float, d: Vector2):
+		var o := Vector2(x0 + x1, z0 + z1) / 2
+		var u := Vector2(x0, z0).distance_to(Vector2(x1, z1))
+		var a := atan2(-(z1 - z0), x1 - x0)
+		kt.call("tas", u, 9.0, 2.5, o.x, 1.5, o.y, a)
+		kt.call("koyu", u, 1.4, 3.1, o.x, -0.5, o.y, a)
+		kt.call("koyu", u, 0.3, 3.0, o.x, 5.95, o.y, a)
+		var y := (Vector2(x1, z1) - Vector2(x0, z0)).normalized()
+		kt.call("tas", u, 0.7, 0.45, o.x + d.x * 1.25, 6.4, o.y + d.y * 1.25, a)
+		var n := int(u / 1.7)
+		for i in n:
+			var q := Vector2(x0, z0) + y * (i + 0.5) * u / n + d * 1.25
+			kt.call("tas", 0.95, 0.85, 0.45, q.x, 7.1, q.y, a)
+	sur.call(-27, 34.5, -4, 34.5, Vector2(0, -1))
+	sur.call(4, 34.5, 27, 34.5, Vector2(0, -1))
+	sur.call(-27, 79, 27, 79, Vector2(0, 1))
+	sur.call(-27, 34.5, -27, 79, Vector2(-1, 0))
+	sur.call(27, 34.5, 27, 79, Vector2(1, 0))
+	var kule := func(x: float, z: float, r: float, h: float, cati: bool):
+		sl.call("tas", r, r * 1.12, h + 3, x, -3, z)
+		sl.call("koyu", r * 1.22, r * 1.02, 0.8, x, h - 0.4, z)
+		var n := int(r * 3.4)
+		for i in n:
+			var a := i * TAU / n
+			kt.call("tas", 0.8, 0.9, 0.4, x + sin(a) * r * 1.08, h + 0.8, z + cos(a) * r * 1.08, a)
+		if cati:
+			sl.call("tas", r * 0.8, r * 0.8, 1.4, x, h + 0.2, z)
+			sl.call("kiremit", 0.0, r * 1.25, r * 1.5, x, h + 1.6, z)
+	for x in [-5.1, 5.1]:
+		kule.call(x, 34.0, 2.1, 9.0, true)
+	for x in [-27.0, 27.0]:
+		for z in [34.5, 79.0]:
+			kule.call(x, z, 3.0, 9.6, true)
+	for z in [57.0]:
+		kule.call(27.0, z, 2.2, 8.0, false)
+	# kapı üstü
+	kt.call("tas", 7.0, 2.9, 2.7, 0, 6.35, 34.5)
+	kt.call("koyu", 7.0, 0.35, 3.1, 0, 4.95, 34.5)
+	for i in 4:
+		kt.call("tas", 0.9, 0.85, 0.45, -2.6 + i * 1.75, 8.2, 33.3)
+	# iç kale
+	kt.call("tas", 13.0, 17.0, 8.0, 0, 5.0, 74)
+	kt.call("koyu", 13.8, 1.6, 8.8, 0, 0.2, 74)
+	kt.call("koyu", 13.7, 0.5, 8.7, 0, 9.0, 74)
+	kt.call("koyu", 13.9, 0.6, 8.9, 0, 13.3, 74)
+	for i in 8:
+		kt.call("tas", 1.0, 0.95, 0.5, -5.95 + i * 1.7, 14.0, 69.75)
+		kt.call("tas", 1.0, 0.95, 0.5, -5.95 + i * 1.7, 14.0, 78.25)
+	for x in [-6.5, 6.5]:
+		for z in [70.0, 78.0]:
+			kule.call(x, z, 1.35, 15.4, true)
+	kt.call("bosluk", 2.7, 3.7, 0.2, 0, 1.85, 69.93)
+	kt.call("ahsap", 2.3, 3.4, 0.2, 0, 1.7, 69.85)
+	kt.call("koyu", 3.3, 0.45, 0.6, 0, 3.75, 69.8)
+	for x in [-4.0, 0.0, 4.0]:
+		for y in [6.6, 10.8]:
+			kt.call("koyu", 1.3, 2.0, 0.2, x, y, 69.95)
+			kt.call("bosluk", 0.8, 1.5, 0.3, x, y, 69.93)
+	# ahır ve iskele
+	for i in 5:
+		kt.call("ahsap", 0.22, 2.6, 0.22, 21.4, 1.3, 43.0 + i * 3.2)
+		kt.call("ahsap", 0.22, 3.2, 0.22, 24.8, 1.6, 43.0 + i * 3.2)
+	kt.call("ahsap", 4.4, 0.16, 14.4, 23.0, 3.0, 49.4)
+	var isik_m := StandardMaterial3D.new()
+	isik_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	isik_m.albedo_color = Color("#1c120c")
+	var ml := {tas = tas, koyu = koyu, kiremit = kiremit, ahsap = ahsap, bosluk = isik_m}
+	for k in s:
+		var d := MeshInstance3D.new()
+		d.mesh = s[k].commit()
+		d.material_override = ml[k]
+		add_child(d)
+	# kapı kanatları: alttan menteşeli ki devrilebilsin
+	kapi = Node3D.new()
+	kapi.position = Vector3(0, y0, 34.5)
+	add_child(kapi)
+	for i in 6:
+		var b := BoxMesh.new()
+		b.size = Vector3(0.98, 4.9, 0.3)
+		var d := MeshInstance3D.new()
+		d.mesh = b
+		d.material_override = ahsap
+		d.position = Vector3(-2.5 + i, 2.45, 0)
+		kapi.add_child(d)
+	var dm := StandardMaterial3D.new()
+	dm.albedo_color = Color("#3c3e46")
+	dm.metallic = 0.7
+	dm.roughness = 0.5
+	for q in [[6.0, 0.3, 0.9], [6.0, 0.3, 2.5], [6.0, 0.3, 4.1], [0.16, 4.9, 2.45]]:
+		var b := BoxMesh.new()
+		b.size = Vector3(q[0], q[1], 0.42)
+		var d := MeshInstance3D.new()
+		d.mesh = b
+		d.material_override = dm
+		d.position = Vector3(0, q[2], 0)
+		kapi.add_child(d)
+	# avlu
+	ev(-19, 46, PI / 2)
+	ev(-18.5, 66, PI / 2, 2)
+	for q in [[9, 44, 0.3], [10.2, 44.6, 1.1], [9.4, 45.4, 0.6], [22.6, 45, 0.2], [22.8, 52, 0.8], [-10, 39, 0.4], [15, 71, 0.5], [16, 71.6, 1.2]]:
+		koy("Prop_Crate", q[0], yer(q[0], q[1]), q[1], q[2], 0.8)
+	koy("Prop_Wagon", 13, yer(13, 66), 66, 0.6)
+	duz("e_kuyu", Vector2(8, 58), 0.3)
+	duz("e_silahlik", Vector2(-9, 41.5), 0.0)
+	for x in [-9.5, 9.5]:
+		duz("e_sancak", Vector2(x, 31.6), 0.0, 1.5)
+	# bizim ordugâh
+	for q in [[-15, -34, 0.6], [15, -35, -0.6], [-9, -44, 0.2], [9, -45, -0.2], [21, -26, -1.2], [-21, -25, 1.2]]:
+		duz("e_cadir", Vector2(q[0], q[1]), q[2])
+	var bos := func(q: Vector2) -> bool: return q.length() < 104 and not (absf(q.x) < 34 and q.y > 6 and q.y < 88) and not (absf(q.x) < 26 and q.y > -56 and q.y < 30) and not (absf(q.y - 17) < 9 and absf(q.x) < 50) and Vector2(q.x + 46, q.y - 57).length() > 9
+	serp(["Pine_1", "Pine_3", "Pine_1", "CommonTree_1"], 210, bos, 0.9, 1.7)
+	serp(["DeadTree_1", "DeadTree_3"], 10, func(q): return absf(q.x) > 16 and absf(q.x) < 46 and q.y > -20 and q.y < 28, 0.7, 1.0)
+	serp(["Rock_Medium_1", "Rock_Medium_2"], 60, func(q): return not (absf(q.x) < 30 and q.y > 8) and absf(q.x) > 8, 0.4, 1.8)
+	# kalenin dibindeki büyük kayalar
+	for i in 34:
+		var a := i / 34.0
+		var q: Vector2 = [Vector2(-31, 36 + a * 4 * 46), Vector2(31, 36 + (a - 0.25) * 4 * 46), Vector2(-28 + (a - 0.5) * 2 * 56, 84)][0 if a < 0.25 else (1 if a < 0.5 else 2)]
+		if q.distance_to(Vector2(-31, 57)) < 4:
+			continue
+		koy(["Rock_Medium_1", "Rock_Medium_2"][i % 2], q.x + zar.randf_range(-1, 1), yer(q.x, q.y) - 0.6, q.y, i * 1.7, zar.randf_range(1.2, 2.6))
+	serp(["Grass_Common_Short", "Grass_Common_Tall"], 900, func(q): return yol(q.x, q.y) < 0.35 and not (absf(q.x) < 30 and q.y > 30 and q.y < 82) and q.length() < 90, 0.28, 0.55)
+
+
+# ufukta iki sıra dağ
+func daglar() -> void:
+	dag_m = ShaderMaterial.new()
+	dag_m.shader = load("res://dag.gdshader")
+	var gur := FastNoiseLite.new()
+	gur.seed = 21
+	gur.fractal_octaves = 5
+	gur.frequency = 0.9
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var no := 0
+	for k in 2:
+		var r: float = [300.0, 235.0][k]
+		var n := 520
+		for i in n + 1:
+			var a := i * TAU / n
+			var d := Vector2(sin(a), cos(a))
+			var h: float = 24 + 62 * absf(gur.get_noise_2d(d.x * 2.6 + k * 9, d.y * 2.6)) + 9 * gur.get_noise_2d(d.x * 8, d.y * 8 + k * 5) + 2.5 * gur.get_noise_2d(d.x * 34, d.y * 34) + (34.0 * maxf(0, cos(a)) if harita == "ulukaya" else 12.0 * maxf(0, cos(a - 0.5)))
+			h *= [1.25, 0.72][k]
+			for j in 2:
+				st.set_uv(Vector2(k, j))
+				st.set_uv2(Vector2(a * 40, h))
+				st.add_vertex(Vector3(d.x * r, h if j else -20.0, d.y * r))
+			if i:
+				for t0 in [no - 2, no - 1, no, no, no - 1, no + 1]:
+					st.add_index(t0)
+			no += 2
+	var d := MeshInstance3D.new()
+	d.mesh = st.commit()
+	d.material_override = dag_m
+	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	d.ignore_occlusion_culling = true
+	add_child(d)
 
 
 func duz(ad: String, p: Vector2, a: float, s := 1.0) -> void:
@@ -817,7 +1121,9 @@ func carp(h: RefCounted) -> void:
 				if q < 0.8 and q > 0.01:
 					h.x = a.x + (h.x - a.x) / q * 0.8
 					h.z = a.y + (h.z - a.y) / q * 0.8
-	var s: float = {aldag = 107.0, kamp = 66.0, kavakalti = 75.0, meydan = 112.0, magara = 6.2}[harita]
+	if kutular.size():
+		kutu_carp(h, 0.45)
+	var s: float = {ulukaya = 92.0, aldag = 107.0, kamp = 66.0, kavakalti = 75.0, meydan = 112.0, magara = 6.2}[harita]
 	var r := Vector2(h.x, h.z).length()
 	if r > s:
 		h.x *= s / r

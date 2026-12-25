@@ -55,6 +55,7 @@ class Er:
 	var kj := -1
 	var odul := false
 	var avci := false
+	var sur := false  # sur üstünde, yerinden oynamaz
 
 
 class Bolum:
@@ -157,7 +158,7 @@ func _ready() -> void:
 		q.shader = load("res://%s.gdshader" % s)
 		q.set_shader_parameter("hareket", tx)
 		m.append(q)
-	for t in TUR + ["tilbe", "borucu", "nine", "demir", "yamac", "elcin", "kanca", "koylu", "koyluM", "koyluK"]:
+	for t in TUR + ["tilbe", "borucu", "nine", "demir", "yamac", "elcin", "kanca", "alagun", "koylu", "koyluM", "koyluK"]:
 		kume[t] = []
 		for L in 3:
 			kume[t].append(kur_kume(load("res://model/%s%d.res" % [t, L if ResourceLoader.exists("res://model/%s%d.res" % [t, L]) else 1]), m, EN, L < 2))
@@ -679,9 +680,10 @@ func kahraman_vurdu() -> int:
 				oldur(u)
 				n += 1
 			else:
-				u.hv = false
-				u.hiz = 1.0
-				if not u.atl:
+				if not u.reis or ana.agir:
+					u.hv = false
+					u.hiz = 1.0
+				if not u.atl and (not u.reis or ana.agir):
 					oyna(u, "Hit_Chest")
 	if tuttu:
 		ana.cal("celik%d" % (randi() % 3), 0, 0, 3)
@@ -693,7 +695,7 @@ func hedef(u: Er) -> void:
 	var m := 1e9
 	u.h = null
 	for q in l:
-		if q.tak == u.tak or q.olu > 0 or q.kacti or q.sabit != "" or q.nobet:
+		if q.tak == u.tak or q.olu > 0 or q.kacti or q.sabit != "" or q.nobet or q.sur and not u.okcu:
 			continue
 		var d := (q.x - u.x) * (q.x - u.x) + (q.z - u.z) * (q.z - u.z)
 		if d > 20 and u.b.emir == "saldir" and u.b.hed and q.b != u.b.hed:
@@ -743,6 +745,8 @@ func adim(dt: float, savas: bool) -> void:
 			er_adim(u, dt)
 			if ana.dunya.evler.size() and u.sabit == "" and u.hz > 0.3:
 				ev_carp(u)
+			if ana.dunya.kutular.size() and not u.sur and u.sabit == "":
+				ana.dunya.kutu_carp(u, 0.8 if u.atl else 0.45)
 		elif u.sabit == "" and u.kl in ["Jog_Fwd_Loop", "Sprint_Loop", "Walk_Loop"]:
 			dur(u, u.a, dt)
 		elif u.sabit != "" and u.kl != u.sabit:
@@ -779,6 +783,13 @@ func er_adim(u: Er, dt: float) -> void:
 		u.rt = 0.4 + randf() * 0.3
 		hedef(u)
 	var g := u.h
+	if u.sur:
+		u.hiz = 1.0
+		if g and Vector2(g.x - u.x, g.z - u.z).length() < 34:
+			okcu_adim(u, g, dt)
+		else:
+			dur(u, u.b.fa, dt)
+		return
 	if u.hv:
 		if u.okcu:
 			okcu_adim(u, g, dt)
@@ -840,7 +851,7 @@ func er_adim(u: Er, dt: float) -> void:
 
 
 func saldir(u: Er) -> void:
-	u.cd = (1.6 + randf() * 2.2) * (1 + u.b.yor * 0.005)
+	u.cd = (0.55 if u.reis else 1.0) * (1.6 + randf() * 2.2) * (1 + u.b.yor * 0.005)
 	u.hv = true
 	u.vr = false
 	var a: String = "Sword_Attack" if u.mz else ["Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C"][randi() % 3]
@@ -851,6 +862,10 @@ func saldir(u: Er) -> void:
 
 
 func git_yere(u: Er, x: float, z: float, v: float, dt: float) -> void:
+	if ana.dunya.harita == "ulukaya":  # surun öbür yanına kapıdan geçilir
+		var q: Vector2 = ana.dunya.kapi_yol(u.x, u.z, x, z)
+		x = q.x
+		z = q.y
 	u.a += clampf(angle_difference(u.a, atan2(x - u.x, z - u.z)) * (1 - exp(-dt * 8)), -9 * dt if not u.atl else -2.8 * dt, 9 * dt if not u.atl else 2.8 * dt)
 	u.hz = lerpf(u.hz, v, 1 - exp(-dt * (1.8 if u.atl else 8.0)))
 	u.x += sin(u.a) * u.hz * dt
@@ -905,7 +920,7 @@ func yarala(g: Er, m: float) -> void:
 	g.can -= m
 	if g.can <= 0:
 		oldur(g)
-	elif not g.hv and not g.atl:
+	elif not g.hv and not g.atl and not g.reis:
 		oyna(g, "Hit_Chest")
 
 
@@ -1114,7 +1129,7 @@ func okcu_adim(u: Er, g: Er, dt: float) -> void:
 		return
 	if u.kl == "Hit_Chest" and u.s < 0.3:
 		return
-	if d > 25:
+	if d > 25 and not u.sur:
 		git_yere(u, g.x, g.z, 7.0 if u.atl else 3.4, dt)
 		return
 	elif u.cd < 0:
@@ -1131,7 +1146,7 @@ func ok_at(u: Er, g: Er) -> void:
 	var d := Vector2(g.x - u.x, g.z - u.z).length()
 	var e := d * 0.03
 	var t := d / 26.0
-	var y0: float = ana.dunya.yer(u.x, u.z) + 1.5
+	var y0: float = ana.dunya.yer(u.x, u.z) + 1.5 + (u.yy if u.sur else (1.0 if u.atl else 0.0))
 	var hx := g.x + randfn(0, e)
 	var hz := g.z + randfn(0, e)
 	if g == h:
@@ -1169,22 +1184,29 @@ func ok_adim(dt: float) -> void:
 			var x := floori(o.p.x)
 			var z := floori(o.p.z)
 			var y: float = o.p.y - ana.dunya.yer(o.p.x, o.p.z)
-			if y < 2.9:
+			if y < 9.0:
 				for ix in range(x - 1, x + 2):
 					for iz in range(z - 1, z + 2):
 						for u: Er in izgara.get(Vector2i(ix, iz), []):
 							if bitti or u.tak == o.tak or u.olu > 0:
 								continue
-							if (u.x - o.p.x) * (u.x - o.p.x) + (u.z - o.p.z) * (u.z - o.p.z) < (0.5 if u.atl else 0.2) and y < (2.9 if u.atl else 2.05):
+							if (u.x - o.p.x) * (u.x - o.p.x) + (u.z - o.p.z) * (u.z - o.p.z) < (0.5 if u.atl else 0.2) and y > u.yy * float(u.sur) - 0.1 and y < (2.9 if u.atl else 2.05) + u.yy * float(u.sur):
 								bitti = true
 								ok_degdi(o, u, y)
 			if not bitti and o.tak and h.can > 0 and y > h.yy * 0.5 and y < 1.95 + h.yy and Vector2(h.x - o.p.x, h.z - o.p.z).length() < (0.6 if ana.atli else 0.42):
 				bitti = true
 				ana.yaralan(5.0, h.x - o.v.x, h.z - o.v.z)
+			if not bitti and ana.dunya.kutular.size() and ana.dunya.duvarda(o.p):
+				o.yerde = true
+				o.t = 5
+				bitti = false
+				break
 			if bitti:
 				break
 		if bitti:
 			oklar.remove_at(i)
+			continue
+		if o.yerde:
 			continue
 		o.v.y -= YC * dt
 		if o.p.y < ana.dunya.yer(o.p.x, o.p.z) + 0.05:
@@ -1198,7 +1220,7 @@ func ok_degdi(o: Ok, u: Er, y: float) -> void:
 		g = 99
 		u.sesiz = true
 	if o.kah:
-		if y > 1.5 and not u.atl:
+		if y - u.yy * float(u.sur) > 1.5 and not u.atl:
 			g *= 1.7
 			ana.haber("Tam kafadan!")
 		u.gor = zaman
@@ -1308,7 +1330,7 @@ func isaret_ciz() -> void:
 		for u in l:
 			if u.olu > 0 or u.kacti:
 				continue
-			var p := Vector3(u.x, ana.dunya.yer(u.x, u.z) + (3.35 if u.atl else 2.35 * u.boy), u.z)
+			var p := Vector3(u.x, ana.dunya.yer(u.x, u.z) + (3.35 if u.atl else 2.35 * u.boy) + u.yy * float(u.sur), u.z)
 			var d := p.distance_to(k)
 			if d < 4 or d > (90 if ana.kmt.acik else 45) or n > 325:
 				continue

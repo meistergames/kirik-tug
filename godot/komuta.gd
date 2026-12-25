@@ -54,7 +54,7 @@ func dugmeler() -> Array:
 	if ana.hik.acik:
 		if not ana.hik.emirli:
 			return []
-		if ana.hik.as_ != 20 or not acik and ana.hik.d3.er_say() < 8:
+		if ana.hik.as_ < 20 or ana.hik.as_ == 32 or not acik and ana.hik.d3.er_say() < 8:
 			l.pop_back()
 		if ana.hik.as_ == 20 and not acik:
 			l.append(["Harita", 58])

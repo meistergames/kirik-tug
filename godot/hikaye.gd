@@ -56,6 +56,8 @@ var cfg := ConfigFile.new()
 var emirli := false  # yoldaşlara emir düğmeleri
 var b2: RefCounted
 var d3: RefCounted
+var k4: RefCounted
+var boss = null  # üstte can çubuğu görünen reis
 
 
 func kur() -> void:
@@ -65,6 +67,9 @@ func kur() -> void:
 	d3 = load("res://serbest.gd").new()
 	d3.hk = self
 	d3.ana = ana
+	k4 = load("res://kale.gd").new()
+	k4.hk = self
+	k4.ana = ana
 	cfg.load(KAYIT)
 	gor = cfg.get_value("oyun", "ipucu", {})
 	perde.color = Color(0.03, 0.02, 0.04)
@@ -248,6 +253,7 @@ func kapat() -> void:
 	ana.yG = 1.0
 	ana.zG = 1.0
 	emirli = false
+	boss = null
 	acik = false
 	don = false
 	isler.clear()
@@ -336,6 +342,9 @@ func basla(s: int) -> void:
 	at_sec = al("at")
 	sargi = al("sargi")
 	tuggos = al("tuggos")
+	if s >= 30:
+		k4.kur(s)
+		return
 	if s >= 20:
 		yaz({n = 20})
 		d3.kur()
@@ -586,6 +595,9 @@ func adim(dt: float) -> void:
 		if kalkt <= 0:
 			s3()
 		return
+	if as_ >= 30:
+		k4.adim(dt)
+		return
 	if as_ >= 20:
 		d3.adim(dt)
 		return
@@ -709,6 +721,10 @@ func ciz(cn: Control, f: Font) -> void:
 		if p != null:
 			m += " · %d m" % int(p.distance_to(Vector2(ana.h.x, ana.h.z)))
 		metin(cn, f, m, 28, 15, Color(1, 0.93, 0.8))
+	if boss != null and boss.olu == 0:
+		cn.draw_rect(Rect2(o.x / 2 - 130, 58, 260, 11), Color(0, 0, 0, 0.55))
+		cn.draw_rect(Rect2(o.x / 2 - 128, 60, 256 * clampf(boss.can / boss.enc, 0, 1), 7), Color("#b8862e"))
+		metin(cn, f, boss.ad, 54, 13, Color(1, 0.88, 0.65))
 	if fark > 0.04:
 		cn.draw_rect(Rect2(o.x / 2 - 60, 38, 120, 7), Color(0, 0, 0, 0.5))
 		cn.draw_rect(Rect2(o.x / 2 - 59, 39, 118 * fark, 5), Color("#e8b84a").lerp(Color("#e0463a"), fark))

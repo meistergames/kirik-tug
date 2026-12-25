@@ -73,12 +73,29 @@ func rutbe() -> Array:
 	return r
 
 
-func kur() -> void:
+func yukle() -> void:
+	er = {}
 	D = hk.cfg.get_value("dunya", "D", {}) if hk.cfg.has_section_key("dunya", "D") else {}
 	var y := yeni()
 	for k in y:
 		if not D.has(k):
 			D[k] = y[k]
+
+
+func yoldas(x: float, z: float, demir := false) -> void:
+	ek = ana.ordu.grup(0, x, z)
+	ek.ad = "Yoldaşlar"
+	ek.ofs = Vector2(0, -3.4)
+	ana.ordu.ekle(ek, "tilbe", 2, x, z - 1.5, {ad = "Tilbe", can = 18.0, boy = 0.94, guc = 1.4})
+	ana.ordu.ekle(ek, "yamac", 0, x - 1.2, z, {ad = "Yamaç", can = 22.0, guc = 1.2})
+	ana.ordu.ekle(ek, "elcin", 0, x + 1.4, z, {ad = "Elçin", can = 20.0, boy = 0.95, guc = 1.3})
+	if demir:
+		ana.ordu.ekle(ek, "demir", 1, x, z + 1, {ad = "Koca Demir", can = 30.0, boy = 1.16, guc = 1.7})
+	ana.ordu.emir(ek, "izle")
+
+
+func kur() -> void:
+	yukle()
 	er = {}
 	kamp_u = [[], [], []]
 	cete = []
@@ -120,13 +137,7 @@ func kur() -> void:
 	for i in 5:
 		kisi("koyluM", ERM + Vector2(-2.6 + i * 1.25, -5.0), 0.1, "Idle_Loop")
 	# yoldaşlar ve askerler
-	ek = ana.ordu.grup(0, 0, -15)
-	ek.ad = "Yoldaşlar"
-	ek.ofs = Vector2(0, -3.4)
-	ana.ordu.ekle(ek, "tilbe", 2, 0, -16.5, {ad = "Tilbe", can = 18.0, boy = 0.94, guc = 1.4})
-	ana.ordu.ekle(ek, "yamac", 0, -1.2, -15, {ad = "Yamaç", can = 22.0, guc = 1.2})
-	ana.ordu.ekle(ek, "elcin", 0, 1.4, -15, {ad = "Elçin", can = 20.0, boy = 0.95, guc = 1.3})
-	ana.ordu.emir(ek, "izle")
+	yoldas(0, -15)
 	for t in TUR:
 		for i in D.er[t]:
 			er_ekle(t, (i % 5 - 2) * 1.4, -18.5 - i / 5 * 1.5)
@@ -437,16 +448,21 @@ func simdiki() -> Array:
 		2: return ["Ayça Nine ile konuş", NINE] if D.nam >= 40 else ["Namını 40’a çıkar: çete yen, hazine bul", null]
 		3: return ["Mektubu bul", KAMP[2].p + Vector2(1.8, 2.4)] if D.kamp[2] else ["Kara Geçit kampını bas", KAMP[2].p]
 		4: return ["Ayça Nine’ye haber ver", NINE]
-	for q in hazirlik():
-		if not q[1]:
-			return [q[2], q[3]]
-	return ["Ordun hazır. Ulukaya kuşatması sıradaki bölümde", null]
+	if D.g == 5:
+		for q in hazirlik():
+			if not q[1]:
+				return [q[2], q[3]]
+	return ["Ulukaya’ya yürü: kuzey yolu", KUZ] if D.g == 5 else ["Bölge senin. Kızılova yolu yakında", null]
 
 
 func etkiler(p: Vector2) -> Array:  # yakındaki etkileşim
 	for q in [[NINE, "Konuş", nine_kon], [ERM, "Asker tut", er_meydani], [DEM, "Demirci", demirci]]:
 		if p.distance_to(q[0]) < 2.6:
 			return q
+	if D.g == 5 and p.distance_to(KUZ) < 5 and hazirlik().all(func(q): return q[1]):
+		return [KUZ, "Kuşatmayı başlat", func():
+			kaydet()
+			hk.kara("Ordun kuzeye yürüdü.", func(): hk.basla(30), 1.6)]
 	for i in 3:
 		var s: Vector2 = KAMP[i].p + Vector2(1.8, 2.4)
 		if D.kamp[i] and not D.al[i] and p.distance_to(s) < 2.6:
@@ -468,6 +484,8 @@ func gok() -> void:
 
 func sabah_ol() -> void:
 	D.gun += 1
+	if D.has("kale"):
+		D.altin += 15
 	var n := er_say()
 	if n == 0:
 		kaydet()
@@ -669,7 +687,7 @@ func hp(p: Vector2) -> Vector2:  # dünya -> harita (kuzey yukarı)
 func noktalar() -> Array:
 	var l := [[Vector2.ZERO, 6.0, Color("#3a2a20"), "Kavakaltı"]]
 	if D.g >= 5:
-		l.append([KUZ, 6.0, Color("#a02828"), "Ulukaya yolu"])
+		l.append([KUZ, 6.0, Color("#2f6fa8") if D.g > 5 else Color("#a02828"), "Ulukaya"])
 	for i in 3:
 		if i < 2 or D.g >= 3:
 			l.append([KAMP[i].p, 5.0, Color("#7a6a58") if D.kamp[i] else Color("#b3202a"), KAMP[i].kisa + (" ✓" if D.kamp[i] else "")])

@@ -93,7 +93,7 @@ func _ready() -> void:
 	cam.near = 0.1
 	cam.far = 420
 	add_child(cam)
-	for a in ["celik0", "celik1", "celik2", "darbe0", "darbe1", "savur", "yay", "nal", "boru", "gok"]:
+	for a in ["celik0", "celik1", "celik2", "darbe0", "darbe1", "savur", "yay", "nal", "boru", "gok", "kapi"]:
 		ses[a] = load("res://ses/%s.wav" % a)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
@@ -174,7 +174,8 @@ func boyut() -> void:
 	kok.rotation = PI / 2 if dik else 0.0
 	kok.position = Vector2(w.x, 0) if dik else Vector2.ZERO
 	cam.keep_aspect = Camera3D.KEEP_WIDTH if dik else Camera3D.KEEP_HEIGHT
-	olcek = clampf(1.5 / k, 0.4, 1.0)
+	olcek = clampf(2.0 / k, 0.5, 1.0)
+	get_viewport().msaa_3d = Viewport.MSAA_2X
 	get_viewport().scaling_3d_scale = olcek
 
 
@@ -432,13 +433,13 @@ func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPad
 			hik.kara("", func(): hik.basla(n), 0.3), Color("#b3202a")))
 	var bt: int = hik.al("bitti", 0)
 	if n <= 1:
-		var ad: Array = [["Hikâyeye başla", 1], ["2. bölüm: Aldağ Düşmedi", 10], ["3. bölüm: Serbest Aldağ", 20]][mini(bt, 2)]
+		var ad: Array = [["Hikâyeye başla", 1], ["2. bölüm: Aldağ Düşmedi", 10], ["3. bölüm: Serbest Aldağ", 20], ["4. bölüm: Ulukaya Kalesi", 30]][mini(bt, 3)]
 		v.add_child(dugme(ad[0], func():
 			kart_kapat()
 			hik.kara("", func(): hik.basla(ad[1]), 0.0), Color("#b3202a")))
 	var br := HBoxContainer.new()
 	br.add_theme_constant_override("separation", 8)
-	for q in [["1. bölüm", 1], ["2. bölüm", 10], ["3. bölüm", 20]]:
+	for q in [["1. bölüm", 1], ["2. bölüm", 10], ["3. bölüm", 20], ["4. bölüm", 30]]:
 		var dg := dugme(q[0], func():
 			kart_kapat()
 			hik.kara("", func(): hik.basla(q[1]), 0.0))
@@ -794,14 +795,15 @@ func nisan() -> Vector3:
 	for u in ordu.l:
 		if not u.tak or u.olu > 0:
 			continue
-		var q := Vector3(u.x, dunya.yer(u.x, u.z) + 1.25, u.z) - p
+		var yy: float = dunya.yer(u.x, u.z) + (u.yy if u.sur else 0.0)
+		var q := Vector3(u.x, yy + 1.25, u.z) - p
 		var t := q.dot(f)
 		if t < 2 or t > 60:
 			continue
 		var d := (q - f * t).length() / t
 		if d < maxf(en, 0.45 / t):
 			en = d
-			var y := clampf((p + f * t).y, dunya.yer(u.x, u.z) + 0.5, dunya.yer(u.x, u.z) + 1.75)
+			var y := clampf((p + f * t).y, yy + 0.5, yy + 1.75)
 			s = Vector3(u.x, y, u.z)
 	if s != Vector3.ZERO:
 		return s
@@ -1132,6 +1134,8 @@ func kamera(dt: float) -> void:
 	var bas := Vector3(h.x, dunya.yer(h.x, h.z) + 1.5 - alcak * 0.75 + uzak * 0.95 + yak * 0.12, h.z) + sag * lerpf(0.55, 0.72, yak)
 	var p: Vector3 = bas - f * lerpf((cd + uzak * 2.0 - alcak * 0.9) * lerpf(yakin, minf(yakin, 1.0), ic_) - ic_ * 1.5, 2.3 + uzak * 1.4, yak)
 	p.y = maxf(p.y, dunya.yer(p.x, p.z) + 0.35)
+	if ic_ == 0:
+		p = dunya.kamera_engel(bas, p)
 	if ic_ > 0:
 		var g := Vector2(p.x, p.z).limit_length(6.6)
 		p = Vector3(g.x, minf(p.y, 3.0), g.y)
@@ -1155,7 +1159,9 @@ func olc(dt: float) -> void:
 	if gecen > 4.0 and yavas > 1.0 / 38.0:
 		yavas = 0.0
 		var o := get_viewport().scaling_3d_scale
-		if o > olcek * 0.7:
+		if get_viewport().msaa_3d != Viewport.MSAA_DISABLED:
+			get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+		elif o > olcek * 0.55:
 			get_viewport().scaling_3d_scale = o * 0.86
 		elif golge:
 			golge = false
