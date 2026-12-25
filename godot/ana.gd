@@ -44,6 +44,17 @@ var kac_t := 0.0
 var son_yara := 9.0
 var dusen := 0
 var sarsinti := 0.0
+var dur_t := 0.0  # isabet anında kısa duraksama
+var izler := {}
+var iz_no := 0
+var serit_m := ImmediateMesh.new()  # kılıç izi
+var serit: Array = []
+var kon_u = null
+var kon_a := 0.5
+var kon_k := 0.0  # konuşma kamerası
+var kon_p := Vector3.ZERO
+var kon_b := Vector3.ZERO
+var zor := 1  # 0 kolay, 1 normal, 2 zor
 var silah := "kilic"
 var okum := 20
 var ger := 0.0
@@ -308,6 +319,7 @@ func toz_kur() -> void:
 	ra.colors = PackedColorArray([Color(0.62, 0.52, 0.42, 0.34), Color(0.62, 0.52, 0.42, 0)])
 	toz.color_ramp = ra
 	add_child(toz)
+	iz_kur()
 
 
 func ciz_canlar() -> void:
@@ -436,7 +448,7 @@ func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPad
 			hik.kara("", func(): hik.basla(n), 0.3), Color("#b3202a")))
 	var bt: int = hik.al("bitti", 0)
 	if n <= 1:
-		var ad: Array = [["Hikâyeye başla", 1], ["2. bölüm: Aldağ Düşmedi", 10], ["3. bölüm: Serbest Aldağ", 20], ["4. bölüm: Ulukaya Kalesi", 30], ["5. bölüm: Kızılova Yolu", 40], ["6. bölüm: Kar Eriyene Kadar", 20]][mini(bt, 5)]
+		var ad: Array = [["Hikâyeye başla", 1], ["2. bölüm: Aldağ Düşmedi", 10], ["3. bölüm: Serbest Aldağ", 20], ["4. bölüm: Ulukaya Kalesi", 30], ["5. bölüm: Kızılova Yolu", 40], ["6. bölüm: Kar Eriyene Kadar", 20], ["7. bölüm: Taht", 60]][mini(bt, 6)]
 		v.add_child(dugme(ad[0], func():
 			kart_kapat()
 			hik.kara("", func(): hik.basla(ad[1]), 0.0), Color("#b3202a")))
@@ -445,7 +457,7 @@ func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPad
 	var bl := yazi("Bölüm", 14)
 	bl.modulate.a = 0.7
 	br.add_child(bl)
-	for q in [["1", 1], ["2", 10], ["3", 20], ["4", 30], ["5", 40], ["6", 50]]:
+	for q in [["1", 1], ["2", 10], ["3", 20], ["4", 30], ["5", 40], ["6", 50], ["7", 60]]:
 		var dg := dugme(q[0], func():
 			kart_kapat()
 			hik.yaz({bol = "dunya"})
@@ -461,7 +473,10 @@ func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPad
 	v.add_child(br)
 	var sr := HBoxContainer.new()
 	sr.add_theme_constant_override("separation", 8)
-	for q in [["Savaş alanı", savas_menu], ["Kontroller", kontrol_karti]]:
+	zor = hik.al("zor", 1)
+	for q in [["Savaş alanı", savas_menu], ["Zorluk: %s" % ["Kolay", "Normal", "Zor"][zor], func():
+		hik.yaz({zor = (zor + 1) % 3})
+		menu(bas, m)], ["Kontroller", kontrol_karti]]:
 		var dg := dugme(q[0], q[1])
 		dg.custom_minimum_size = Vector2(0, 40)
 		dg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -895,8 +910,12 @@ func yaralan(g: float, x: float, z: float) -> void:
 	if kalkan and vt <= 0 and absf(angle_difference(h.a, atan2(x - h.x, z - h.z))) < 1.25:
 		cal("celik%d" % (randi() % 3), 0, 0, 2)
 		sarsinti = 0.1
+		h.yn = atan2(x - h.x, z - h.z)
+		iz("kivilcim", h, 1.35)
 		return
-	h.can -= g * zG
+	h.can -= g * zG * [0.62, 1.0, 1.35][zor]
+	h.yn = atan2(x - h.x, z - h.z)
+	iz("kan", h, 1.3)
 	son_yara = 0
 	sarsinti = 0.22
 	cal("darbe%d" % (randi() % 2), 0, 0, 3)
@@ -904,7 +923,7 @@ func yaralan(g: float, x: float, z: float) -> void:
 		if atli:
 			binis_dus()
 		h.hiz = 1.0
-		ordu.oyna(h, "Death01")
+		ordu.oyna(h, ordu.olum(h))
 		bitir(false)
 
 
@@ -927,6 +946,9 @@ func _process(ham_dt: float) -> void:
 	var dt := minf(0.05, ham_dt)
 	if h == null:
 		return
+	if dur_t > 0:
+		dur_t -= dt
+		dt *= 0.12
 	if hik.acik:
 		hik.adim(dt)
 	elif not basla and surun:
@@ -951,6 +973,7 @@ func _process(ham_dt: float) -> void:
 	else:
 		kamera(dt)
 		ordu.ciz(cam.position, kmt.y if kmt.acik else cy, dt)
+	serit_ciz()
 	dunya.adim(dt, h)
 	canlar.queue_redraw()
 	fare_adim()
@@ -959,6 +982,9 @@ func _process(ham_dt: float) -> void:
 
 func kahraman(dt: float) -> void:
 	if h.can <= 0:
+		return
+	if kilik == 3:  # tahtta oturur
+		ordu.oyna(h, "At_Loop")
 		return
 	son_yara += dt
 	if son_yara > 5 and h.can < 50:
@@ -1032,14 +1058,23 @@ func kahraman(dt: float) -> void:
 			if geriyor:
 				if h.hz > 0.3 and ger > 0.5:
 					ordu.oyna(h, "Yay_Yuru_Loop")
+					h.hiz = clampf(h.hz, 0.5, 2.0)
 				elif h.kl != "Yay_Cek":
 					ordu.oyna(h, "Yay_Cek")
 					h.s = ger * 0.62
 			elif kalkan:
 				ordu.oyna(h, "Kalkan_Yuru_Loop" if h.hz > 0.3 else "Kalkan_Loop")
+				if h.hz > 0.3:
+					h.hiz = clampf(h.hz, 0.5, 2.0)
 			else:
 				var egil: bool = hik.acik and l > 0.1 and h.hz <= 3.2 and hik.fark_var()
-				ordu.oyna(h, "Crouch_Fwd_Loop" if egil else "Jog_Fwd_Loop" if h.hz > 3.2 else ("Walk_Loop" if h.hz > 0.3 else ("Idle_Shield_Loop" if silah == "kilic" else "Idle_Loop")))
+				if egil:
+					ordu.oyna(h, "Crouch_Fwd_Loop")
+					h.hiz = clampf(h.hz / 0.95, 0.5, 2.3)
+				elif h.hz > 0.3:
+					ordu.yurut(h, h.hz)
+				else:
+					ordu.oyna(h, "Idle_Shield_Loop" if silah == "kilic" else "Idle_Loop")
 	# nişanda ve kalkan arkasında yana da yürünür
 	var yn: float = yonu(x, y) if (geriyor or kalkan) and l > 0.1 else h.a
 	h.x += sin(yn) * h.hz * dt
@@ -1151,12 +1186,135 @@ func kamera(dt: float) -> void:
 	p.y = maxf(p.y, dunya.yer(p.x, p.z) + 0.35)
 	if ic_ == 0:
 		p = dunya.kamera_engel(bas, p)
+	if dunya.harita == "taht":
+		p.y = minf(p.y, 5.6)
 	if ic_ > 0:
 		var g := Vector2(p.x, p.z).limit_length(6.6)
 		p = Vector3(g.x, minf(p.y, 3.0), g.y)
 	if sarsinti > 0:
 		p += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * sarsinti * 0.3
+	# konuşurken kamera konuşana döner
+	var ks = konusan() if hik.acik and hik.kon.visible else null
+	if ks:
+		var y0: float = dunya.yer(ks.x, ks.z) + (0.85 if ks.atl else 0.0)
+		var bs := Vector3(ks.x, y0 + 1.42 * ks.boy - (0.6 if ks.sabit == "Diz_Loop" else 0.0), ks.z)
+		var hy := Vector3(sin(ks.a), 0, cos(ks.a))  # hep yüzünden
+		var uz: float = (3.6 if ks.atl or kilik == 3 else 2.1) * (0.8 if ic_ > 0 else 1.0)
+		if kon_u != ks or kon_k < 0.02:  # açık bir açı ara
+			kon_a = 9.0
+			for q in [0.5, -0.5, 0.9, -0.9, 1.4, -1.4, 0.1, 2.0, -2.0]:
+				var d0: Vector3 = bs + hy.rotated(Vector3.UP, q) * uz + Vector3(0, 0.12, 0)
+				if ic_ > 0 or dunya.gorunur(d0, bs):
+					kon_a = q
+					break
+		var kp := bs + hy.rotated(Vector3.UP, kon_a) * uz + Vector3(0, 0.12, 0)
+		kp.y = maxf(kp.y, dunya.yer(kp.x, kp.z) + 0.6)
+		if kon_a > 5:
+			kon_u = ks
+			kon_k = 0.0
+		elif kon_k < 0.02 or kon_u != ks or kon_p.distance_to(kp) > 1.5:  # sinemadaki gibi kesme
+			kon_u = ks
+			kon_p = kp
+			kon_b = bs - Vector3(0, 0.22, 0)
+			kon_k = 1.0
+		kon_p = kon_p.lerp(kp, 1 - exp(-dt * 2))
+	else:
+		kon_k = 0.0
+	if kon_k > 0:
+		f = (kon_b - kon_p).normalized()
+		sag = f.cross(Vector3.UP).normalized()
+		p = kon_p
 	kamera_koy(p, f, sag)
+
+
+const KISILER := {"Ayça Nine": "nine", "Koca Demir": "demir", "Tilbe": "tilbe", "Yaralı okçu": "tilbe", "Yamaç": "yamac", "Elçin": "elcin", "Alagün": "alagun", "Bey": "bey", "Boran Han": "han", "Aybike Hatun": "aybike", "Zindancı": "kanca", "Sungur Bey": "sungur", "Yahşi Bey": "yahsi", "Toğrul": "togrul", "Evren Bey": "evren", "Vezir": "vezir", "Fırıncı kadın": "koyluK", "Kapı nöbetçisi": "dusmanM", "Kanca": "kanca", "Sen": "kahraman"}
+
+
+func konusan():
+	var ad: String = hik.kon_ad.text
+	if ad == "Sen":
+		return h if not atli else null
+	var en = null
+	var m := 16.0
+	for u in ordu.l:
+		var q := Vector2(u.x - h.x, u.z - h.z).length()
+		if q < m and u.olu == 0 and (u.t == KISILER.get(ad, "-") or u.ad == ad):
+			m = q
+			en = u
+	return en
+
+
+# ---------- isabet izleri ----------
+func iz_kur() -> void:
+	for k in ["kan", "kivilcim"]:
+		izler[k] = []
+		for i in 7:
+			var c := CPUParticles3D.new()
+			var q := QuadMesh.new()
+			q.size = Vector2(0.05, 0.05) if k == "kan" else Vector2(0.03, 0.03)
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+			m.albedo_color = Color("#5a0c0c") if k == "kan" else Color("#ffd890")
+			q.material = m
+			c.mesh = q
+			c.one_shot = true
+			c.emitting = false
+			c.explosiveness = 1.0
+			c.amount = 11 if k == "kan" else 9
+			c.lifetime = 0.55 if k == "kan" else 0.28
+			c.spread = 38 if k == "kan" else 70
+			c.initial_velocity_min = 1.2 if k == "kan" else 2.0
+			c.initial_velocity_max = 3.2 if k == "kan" else 5.0
+			c.gravity = Vector3(0, -9, 0)
+			c.scale_amount_min = 0.5
+			c.scale_amount_max = 1.4
+			c.local_coords = false
+			c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(c)
+			izler[k].append(c)
+	var d := MeshInstance3D.new()
+	d.mesh = serit_m
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	d.material_override = m
+	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(d)
+
+
+func iz(k: String, u: RefCounted, y: float) -> void:
+	var p := Vector3(u.x, dunya.yer(u.x, u.z) + (u.yy if u != h else 0.0) + y + (0.9 if u.atl else 0.0), u.z)
+	if izler.is_empty() or p.distance_to(cam.position) > 24:
+		return
+	iz_no += 1
+	var c: CPUParticles3D = izler[k][iz_no % 7]
+	var yon := Vector3(sin(u.yn), 0.35, cos(u.yn))
+	c.position = p + yon * 0.22
+	c.direction = yon if k == "kivilcim" else -yon + Vector3(0, 0.8, 0)
+	c.restart()
+
+
+func serit_ciz() -> void:  # vururken kılıcın bıraktığı ışık
+	serit_m.clear_surfaces()
+	if vt > 0 and silah == "kilic" and not kmt.acik:
+		serit.push_front(ordu.kilic_uc())
+		if serit.size() > 7:
+			serit.pop_back()
+	elif serit.size():
+		serit.pop_back()
+	if serit.size() < 3:
+		return
+	serit_m.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in serit.size():
+		var a := 1.0 - float(i) / (serit.size() - 1)
+		serit_m.surface_set_color(Color(1, 0.96, 0.88, a * 0.5))
+		serit_m.surface_add_vertex(serit[i][1])
+		serit_m.surface_set_color(Color(1, 0.96, 0.88, 0.0))
+		serit_m.surface_add_vertex(serit[i][0])
+	serit_m.surface_end()
 
 
 func olc(dt: float) -> void:

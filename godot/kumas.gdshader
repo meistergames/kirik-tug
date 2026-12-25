@@ -19,7 +19,11 @@ void vertex() {
 float hh(vec3 p) { return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }
 void fragment() {
 	float dk = sin(ham.y * 520.0) * sin((ham.x + ham.z) * 520.0) * 0.07 + (hh(floor(ham * 46.0)) - 0.5) * 0.1;
-	ALBEDO = renk_ac(COLOR.rgb) * (0.97 + dk * doku);
+	vec3 rk = renk_ac(COLOR.rgb);
+	rk = mix(rk, sqrt(rk) * 0.42, 0.26);  // koyu kumaş ve deri simsiyah kalmasın
+	ALBEDO = rk * (0.97 + dk * doku);
+	RIM = 0.35;
+	RIM_TINT = 0.6;
 	ROUGHNESS = 0.86;
 	SPECULAR = 0.3;
 }

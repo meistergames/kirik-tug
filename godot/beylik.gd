@@ -125,7 +125,11 @@ func gorev() -> Array:
 					return [q[2], q[3]]
 			return ["Bey’e hazır olduğunu söyle", BEY]
 		9: return ["Tuğun altında orduyu topla", d3.TUG]
-	return ["Han yenildi. Payitaht yolu 7. bölümde", null]
+	if d3.D.g == 10:
+		if d3.er_say() < 25:
+			return ["Payitaht yolu için asker topla (%d/25)" % d3.er_say(), d3.ERM]
+		return ["Payitahta yürü: kuzey yolu", d3.KUZ]
+	return ["Ülken huzurda. Dilediğin gibi dolaş", null]
 
 
 func etki(p: Vector2) -> Array:
@@ -138,6 +142,10 @@ func etki(p: Vector2) -> Array:
 		return [d3.TUG, "Savaşa çık", func():
 			d3.kaydet()
 			hk.kara("Ordun meydana yürüdü.\nHer şeyin başladığı yere.", func(): hk.basla(50), 2.2)]
+	if D.g == 10 and p.distance_to(d3.KUZ) < 5 and d3.er_say() >= 25:
+		return [d3.KUZ, "Payitahta yürü", func():
+			d3.kaydet()
+			hk.kara("Ordun payitahta yürüdü.", func(): hk.basla(60), 2.0)]
 	if D.g != 8:
 		return []
 	if p.distance_to(DIV) < 2.4:
@@ -449,6 +457,8 @@ func plan(k: int, m: Array) -> void:
 
 func ordu(kalan := {}) -> void:
 	d3.yoldas(0, -50, true)
+	if d3.er.is_empty() == false:
+		d3.er = {}
 	var n: Dictionary = kalan if kalan.size() else ({mizrak = 10, kilic = 9, okcu = 9, atli = 8} if deneme else d3.D.er)
 	var gizli: bool = hk.al("plan", 0) == 1 and hk.as_ == 51
 	for t in n:
@@ -515,7 +525,7 @@ func s52() -> void:
 func han_cik() -> void:
 	ana.cal("boru", 0, 0, 3)
 	var ver: bool = hk.al("togrul", "ver") == "ver"
-	dusman([[0, 10, -6.0], [0, 9, 7.0], [1, 9, 0.0], [2, 8, 0.0]] + ([] if ver else [[3, 7, 18.0]]), 8)
+	dusman([[0, 8, -6.0], [0, 8, 7.0], [1, 8, 0.0], [2, 6, 0.0]] + ([] if ver else [[3, 7, 18.0]]), 8)
 	han = ana.ordu.kisi(1, "han", 3, 0, 17, PI)
 	han.kl = "At_Loop"
 	han.ad = "Boran Han"
@@ -566,7 +576,7 @@ func adim(dt: float) -> void:
 					ana.cal("boru", 0, 0, 0)
 				elif dalga == 2:
 					var az: bool = hk.al("togrul", "ver") == "rehin"
-					dusman([[3, 5 if az else 9, -14.0], [3, 5, 14.0], [1, 8, 0.0], [0, 8, 7.0], [2, 6, 0.0]], 6)
+					dusman([[3, 4 if az else 7, -14.0], [3, 5, 14.0], [1, 7, 0.0], [0, 7, 7.0], [2, 5, 0.0]], 6)
 					hk.soyle("Atlılar iki kanattan! Mızraklılar!", 3)
 					ana.cal("boru", 0, 0, 0)
 					pusu = 11.0 if hk.al("plan", 0) == 1 else 0.0
@@ -679,6 +689,9 @@ func tug_dik() -> void:
 	hk.esya_koy("e_tug", 2.2, -21, 0, Basis.from_scale(Vector3.ONE * 2.6), "dikili")
 	ana.cal("boru", 0, 0, 3)
 	ana.cy = 0.3
+	for u in ana.ordu.l:
+		if u.tak == 0 and u.olu == 0 and not u.atl:
+			u.sabit = "Zafer_Loop"
 	hk.soyle("Burada düştük. Burada kalktık.", 6)
 	hk.sonra(6.5, func():
 		hk.konus([["Payitaht elçisi", "Aldağ Beyi! Sultan öldü, taht boş. Yedi bey payitahta yürüyor."], ["Payitaht elçisi", "Vezir soruyor: Han’ı yenen bey kimin yanında?"], ["Sen", "Vezire söyle, yolda olduğumu görecek."]], null, son))

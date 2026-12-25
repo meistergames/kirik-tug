@@ -59,6 +59,7 @@ var d3: RefCounted
 var k4: RefCounted
 var k5: RefCounted
 var k6: RefCounted
+var k7: RefCounted
 var boss = null  # üstte can çubuğu görünen reis
 
 
@@ -79,6 +80,9 @@ func kur() -> void:
 	k6.hk = self
 	k6.ana = ana
 	k6.d3 = d3
+	k7 = load("res://taht.gd").new()
+	k7.hk = self
+	k7.ana = ana
 	cfg.load(KAYIT)
 	gor = cfg.get_value("oyun", "ipucu", {})
 	perde.color = Color(0.03, 0.02, 0.04)
@@ -301,6 +305,7 @@ func esya_koy(ad: String, x: float, z: float, y: float, b: Basis, anahtar := "")
 	d.material_override = ana.dunya.renkli()
 	d.transform = Transform3D(b, Vector3(x, ana.dunya.yer(x, z) + y, z))
 	ana.dunya.add_child(d)
+	ana.dunya.engel_ekle(ad, Vector2(x, z))
 	esya[anahtar if anahtar else str(esya.size())] = d
 
 
@@ -354,6 +359,9 @@ func basla(s: int) -> void:
 	at_sec = al("at")
 	sargi = al("sargi")
 	tuggos = al("tuggos")
+	if s >= 60:
+		k7.kur(s)
+		return
 	if s >= 50:
 		k6.kur(s)
 		return
@@ -612,6 +620,9 @@ func adim(dt: float) -> void:
 		kalkt -= dt
 		if kalkt <= 0:
 			s3()
+		return
+	if as_ >= 60:
+		k7.adim(dt)
 		return
 	if as_ >= 50:
 		k6.adim(dt)

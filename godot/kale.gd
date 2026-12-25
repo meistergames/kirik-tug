@@ -313,7 +313,7 @@ func burc() -> void:
 	var l: Array = ana.ordu.l.filter(func(u): return u.tak == 0 and u.olu == 0)
 	for i in l.size():
 		var u = l[i]
-		u.sabit = "Idle_Loop"
+		u.sabit = "Zafer_Loop"
 		u.x = (i % 8 - 3.5) * 1.6
 		u.z = 57 - i / 8 * 1.7
 		u.a = 0

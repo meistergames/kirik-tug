@@ -54,7 +54,7 @@ func dugmeler() -> Array:
 	if ana.hik.acik:
 		if not ana.hik.emirli:
 			return []
-		if ana.hik.as_ < 20 or ana.hik.as_ in [32, 41, 42, 43, 50] or not acik and ana.hik.d3.er_say() < 8:
+		if ana.hik.as_ < 20 or ana.hik.as_ in [32, 41, 42, 43, 50, 60, 62, 63, 64] or not acik and ana.hik.d3.er_say() < 8:
 			l.pop_back()
 		if ana.hik.as_ == 20 and not acik:
 			l.append(["Harita", 58])
@@ -279,7 +279,7 @@ func ciz(cn: Control, f: Font) -> void:
 		if k[1] == null:
 			cn.draw_string(f, r.position + Vector2(0, 25), "Hepsi", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 13)
 			continue
-		cn.draw_string(f, r.position + Vector2(7, 16), (k[1].ad if k[1].ad != "" else AD[k[1].tip]), HORIZONTAL_ALIGNMENT_LEFT, 74, 12)
+		cn.draw_string(f, r.position + Vector2(7, 16), (k[1].ad if k[1].ad != "" else AD[k[1].tip]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 22, 12 if r.size.x > 84 else 10)
 		cn.draw_string(f, r.position + Vector2(0, 16), str(k[1].sag), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, 12, Color("#e0c080"))
 		var w := r.size.x - 14
 		for i in 2:

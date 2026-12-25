@@ -14,7 +14,7 @@ const ERM := Vector2(5.5, -21)
 const DEM := Vector2(-5.6, -17.5)
 const TUG := Vector2(0, -1.2)
 const KUZ := Vector2(-4, 104)
-const RUT := [[0, "Kaçak", 3], [40, "Çete reisi", 10], [120, "Bey", 20], [200, "Komutan", 30], [300, "Aldağ Beyi", 40], [450, "Büyük Bey", 50]]
+const RUT := [[0, "Kaçak", 3], [40, "Çete reisi", 10], [120, "Bey", 20], [200, "Komutan", 30], [300, "Aldağ Beyi", 40], [450, "Büyük Bey", 50], [1000, "Padişah", 60]]
 const TUR := ["kilic", "mizrak", "okcu", "atli"]
 const ERAD := {kilic = "Kılıçlı", mizrak = "Mızraklı", okcu = "Okçu", atli = "Atlı"}
 const ERT := {kilic = "kilicli", mizrak = "mizrakli", okcu = "okcu", atli = "kilicli"}
@@ -58,6 +58,11 @@ func deneme_kur() -> void:
 	var y := yeni()
 	y.merge({g = 7, nam = 320, altin = 260, er = {mizrak = 9, kilic = 8, okcu = 7, atli = 0}, kamp = [1, 1, 1], al = [1, 1, 1], haz = [1, 1, 1], soy = [1, 1, 1], kilic = 2, yay = 2, zirh = 2, kale = 1}, true)
 	hk.cfg.set_value("deneme", "D", y)
+
+
+func kayit() -> void:  # serbest dünya dışındaki sahnelerden
+	hk.cfg.set_value(bol(), "D", D)
+	hk.cfg.save(hk.KAYIT)
 
 
 func kaydet() -> void:

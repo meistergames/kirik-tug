@@ -1,0 +1,9 @@
+// insan.glb'ye kütüphaneden ek hareketler (Quaternius UAL 1 ve 2, CC0)
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {resample,dedup,prune} from '@gltf-transform/functions';
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS),a=await io.read('site/insan.glb'),buf=a.getRoot().listBuffers()[0],N=Object.fromEntries(a.getRoot().listNodes().map(x=>[x.getName(),x]));
+const parmak=/index|middle|pinky|ring|thumb|leaf/,var_=new Set(a.getRoot().listAnimations().map(x=>x.getName()));
+for(const[f,L,ol]of[['/home/claude/modeller/ac_universal-animation-library-2/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb',['Hit_Knockback','Shield_OneShot','LayToIdle'],1],['u1.glb',['Hit_Head'],100]]){const b=await io.read(f);
+ for(const an of b.getRoot().listAnimations()){const ad=an.getName().replace('Rig|','');if(!L.includes(ad)||var_.has(ad))continue;const y=a.createAnimation(ad);for(const c of an.listChannels()){const n=c.getTargetNode().getName(),p=c.getTargetPath();if(!N[n]||n=='root'||parmak.test(n)||p=='scale'||p=='translation'&&n!='pelvis')continue;
+  const s=c.getSampler(),o=s.getOutput(),arr=new Float32Array(o.getCount()*o.getElementSize());for(let i=0;i<o.getCount();i++){const e=o.getElement(i,[]);if(p=='translation')e.forEach((v,k)=>e[k]=v*ol);arr.set(e,i*e.length)}
+  const S=a.createAnimationSampler().setInput(a.createAccessor().setType('SCALAR').setArray(new Float32Array(s.getInput().getArray())).setBuffer(buf)).setOutput(a.createAccessor().setType(o.getType()).setArray(arr).setBuffer(buf)).setInterpolation('LINEAR');y.addSampler(S).addChannel(a.createAnimationChannel().setTargetNode(N[n]).setTargetPath(p).setSampler(S))}}}
+await a.transform(resample({tolerance:1e-3}),dedup(),prune());await io.write('site/insan.glb',a);console.log(a.getRoot().listAnimations().map(x=>x.getName()).join(','));

@@ -55,6 +55,11 @@ class Er:
 	var kj := -1
 	var odul := false
 	var avci := false
+	var yn := 0.0  # son darbenin geldiği yön
+	var itx := 0.0
+	var itz := 0.0
+	var yat := 0.0  # dönüşte yana yatma
+	var ea := 0.0
 	var sivil := false  # dövüşmez, yalnız peşten gelir
 	var sur := false  # sur üstünde, yerinden oynamaz
 
@@ -120,6 +125,7 @@ var ceset: Array[Er] = []
 var hik := false
 var at_var := true
 var kume_s: MultiMesh
+var kume_p: MultiMesh  # padişah kaftanı
 var kume_d: MultiMesh  # düşman kaftanı
 var kume_t: MultiMesh
 var mavi := 0
@@ -160,13 +166,14 @@ func _ready() -> void:
 		q.shader = load("res://%s.gdshader" % s)
 		q.set_shader_parameter("hareket", tx)
 		m.append(q)
-	for t in TUR + ["tilbe", "borucu", "nine", "demir", "yamac", "elcin", "kanca", "alagun", "aybike", "bey", "togrul", "han", "koylu", "koyluM", "koyluK"]:
+	for t in TUR + ["tilbe", "borucu", "nine", "demir", "yamac", "elcin", "kanca", "alagun", "vezir", "sungur", "yahsi", "evren", "evK", "evM", "evO", "muhafiz", "aybike", "bey", "togrul", "han", "koylu", "koyluM", "koyluK"]:
 		kume[t] = []
 		for L in 3:
 			kume[t].append(kur_kume(load("res://model/%s%d.res" % [t, L if ResourceLoader.exists("res://model/%s%d.res" % [t, L]) else 1]), m, EN, L < 2))
 	kume_h = kur_kume(load("res://model/kahraman0.res"), m, 1, true)
 	kume_s = kur_kume(load("res://model/kahramanS0.res"), m, 1, true)
 	kume_d = kur_kume(load("res://model/kilik0.res"), m, 1, true)
+	kume_p = kur_kume(load("res://model/padisah0.res"), m, 1, true)
 	kume_t = kur_kume(load("res://model/tugS0.res"), m, 1, true)
 	kume_y = kur_kume(load("res://model/kahramanY0.res"), m, 1, true)
 	var am: ShaderMaterial = m[0].duplicate()
@@ -388,7 +395,7 @@ func ceset_koy(t: String, x: float, z: float, a: float, atli: bool) -> void:
 	u.z = z
 	u.a = a
 	u.olu = 2
-	u.kl = "Death01"
+	u.kl = ["Death01", "Death02", "Death03"][randi() % 3]
 	u.s = 99
 	u.don = false
 	if atli:
@@ -632,9 +639,24 @@ func oyna(u: Er, k: String) -> void:
 		return
 	u.es = satir(u)
 	u.mix = 0
+	var f: float = fmod(u.s, KL[u.kl][2]) / KL[u.kl][2] if ADIM.has(k) and ADIM.has(u.kl) else 0.0  # adım kaldığı yerden sürer
 	u.kl = k
-	u.s = 0
+	u.s = f * KL[k][2]
 	u.don = k.ends_with("Loop")
+
+
+const ADIM := {Walk_Loop = 0.99, Tempo_Loop = 3.56, Jog_Fwd_Loop = 5.55}  # ayağın yerde kaymadığı hız (arac/ayak.gd ölçer)
+
+
+func yurut(u: Er, v: float) -> void:  # hıza uyan adım, hıza uyan tempo
+	var k := "Walk_Loop" if v < (1.95 if u.kl == "Walk_Loop" else 1.7) else ("Tempo_Loop" if v < (4.6 if u.kl == "Tempo_Loop" else 4.2) else "Jog_Fwd_Loop")
+	oyna(u, k)
+	u.hiz = clampf(v / ADIM[k] / u.boy, 0.45, 1.9)
+
+
+func olum(u: Er) -> String:
+	var on := absf(angle_difference(u.a, u.yn)) < 1.6
+	return ["Death03", "Death01", "Death02"][randi() % 3] if on else ["Death02", "Death01"][randi() % 2]
 
 
 func oldur(u: Er) -> void:
@@ -645,8 +667,9 @@ func oldur(u: Er) -> void:
 		return
 	u.olu = 0.01
 	u.hv = false
-	u.hiz = 1.1
-	oyna(u, "Death01")
+	u.hiz = randf_range(0.95, 1.3)
+	oyna(u, olum(u))
+	ana.iz("kan", u, 1.2)
 	if u.atl:
 		at_kl(u, "Death")
 	ana.cal("darbe%d" % (randi() % 2), u.x, u.z)
@@ -678,6 +701,9 @@ func kahraman_vurdu() -> int:
 				u.sesiz = true
 			u.can -= g
 			u.gor = zaman
+			u.yn = atan2(-x, -z)
+			ana.iz("kan", u, 1.25)
+			ana.iz("kivilcim", u, 1.25)
 			vurulan += 1
 			tuttu = true
 			if u.can <= 0:
@@ -687,11 +713,15 @@ func kahraman_vurdu() -> int:
 				if not u.reis or ana.agir:
 					u.hv = false
 					u.hiz = 1.0
-				if not u.atl and (not u.reis or ana.agir):
-					oyna(u, "Hit_Chest")
+				if not u.atl and (not u.reis or ana.agir) and u.kl != "Hit_Knockback":
+					oyna(u, "Hit_Knockback" if ana.agir and not u.reis and randf() < 0.65 else ["Hit_Chest", "Hit_Head"][randi() % 2])
+					var it := 4.5 if ana.agir else 1.8
+					u.itx = x / maxf(d, 0.1) * it
+					u.itz = z / maxf(d, 0.1) * it
 	if tuttu:
 		ana.cal("celik%d" % (randi() % 3), 0, 0, 3)
 		ana.sarsinti = 0.12
+		ana.dur_t = 0.07 if ana.agir or n else 0.035
 	return n
 
 
@@ -815,7 +845,12 @@ func er_adim(u: Er, dt: float) -> void:
 			u.hiz = 1.0
 			oyna(u, "At_Loop" if u.atl else "Idle_Shield_Loop")
 		return
-	if u.kl == "Hit_Chest" and u.s < KL["Hit_Chest"][2] * 0.95:
+	if absf(u.itx) + absf(u.itz) > 0.05:  # darbenin itmesi
+		u.x += u.itx * dt
+		u.z += u.itz * dt
+		u.itx *= exp(-dt * 6)
+		u.itz *= exp(-dt * 6)
+	if u.kl in ["Hit_Chest", "Hit_Head", "Hit_Knockback", "Savus"] and u.s < KL[u.kl][2] * 0.95:
 		return
 	u.hiz = 1.0
 	var d := 1e9
@@ -880,7 +915,7 @@ func git_yere(u: Er, x: float, z: float, v: float, dt: float) -> void:
 		at_kl(u, "Run_Loop" if u.hz > 5 else "Walk_Loop")
 		oyna(u, "At_Loop")
 	else:
-		oyna(u, "Sprint_Loop" if u.hz > 4.3 else ("Jog_Fwd_Loop" if u.hz > 2.0 else "Walk_Loop"))
+		yurut(u, u.hz)
 
 
 func dur(u: Er, a: float, dt: float) -> void:
@@ -926,8 +961,11 @@ func yarala(g: Er, m: float) -> void:
 	g.can -= m
 	if g.can <= 0:
 		oldur(g)
-	elif not g.hv and not g.atl and not g.reis:
-		oyna(g, "Hit_Chest")
+	elif not g.hv and not g.atl and not g.reis and g.kl != "Hit_Knockback":
+		g.hiz = 1.0
+		oyna(g, ["Hit_Chest", "Hit_Head"][randi() % 2])
+		if m > 0:
+			ana.iz("kan", g, 1.2)
 
 
 func at_kl(u: Er, k: String) -> void:
@@ -951,7 +989,11 @@ func vur(u: Er, g: Er) -> void:
 	if g.olu > 0:
 		return
 	ana.cal("celik%d" % (randi() % 3), u.x, u.z, -3)
-	if randf() < 0.38:
+	g.yn = atan2(u.x - g.x, u.z - g.z)
+	if randf() < (0.38 if u.tak == 0 else [0.55, 0.38, 0.3][ana.zor]):
+		if not g.hv and not g.atl and not g.okcu and g.kl != "Hit_Knockback":
+			oyna(g, "Savus")
+		ana.iz("kivilcim", g, 1.25)
 		return  # savuşturdu
 	var m := 1.0
 	if u.mz and g.atl:
@@ -1015,6 +1057,12 @@ func yaz(b: PackedFloat32Array, i: int, u: Er) -> void:
 	b[o + 9] = 0
 	b[o + 10] = c
 	b[o + 11] = u.z
+	if u.olu == 0:
+		var da := angle_difference(u.ea, u.a)
+		u.ea = u.a
+		u.yat = lerpf(u.yat, clampf(da / maxf(kare_dt, 0.005) * u.hz * 0.012, -0.24, 0.24), 0.12)
+		if absf(u.yat) > 0.015 or u.hz > 3.5:
+			egik(b, o, u.a, u.boy, u.yat, clampf((u.hz - 3.0) * 0.03, 0, 0.09) if not u.atl else 0.0)
 	b[o + 16] = satir(u)
 	b[o + 17] = u.es
 	b[o + 18] = u.mix
@@ -1035,8 +1083,60 @@ func yaz(b: PackedFloat32Array, i: int, u: Er) -> void:
 			b[o + 7] = y0 + e.x - 0.47
 
 
+var kare_dt := 0.016
+var hareket_im: Image
+var el_kemik := -1
+var kilic_a := Vector3.ZERO
+var kilic_b := Vector3.ZERO
+
+
+func kilic_uc() -> Array:  # kılıcın dibi ve ucu, dünyada
+	if hareket_im == null:
+		hareket_im = load("res://model/hareket.res").get_image()
+		var me: Mesh = load("res://model/kahraman0.res")
+		var G := {}
+		for s in me.get_surface_count():
+			var A := me.surface_get_arrays(s)
+			var V: PackedVector3Array = A[0]
+			for i in V.size():
+				var k0 = A[Mesh.ARRAY_CUSTOM0]
+				var b: int = k0[i * 4] if k0 is PackedByteArray else int(round(k0[i * 4] * 255))
+				if not G.has(b):
+					G[b] = []
+				G[b].append(V[i])
+		el_kemik = 34  # hand_r
+		var or_ := Vector3.ZERO
+		for v in G[el_kemik]:
+			or_ += v / G[el_kemik].size()
+		var m := 0.0
+		for v in G[el_kemik]:
+			if v.distance_to(or_) > m:
+				m = v.distance_to(or_)
+				kilic_b = v
+		kilic_a = or_.lerp(kilic_b, 0.25)
+	var r := int(satir(h))
+	var p := hareket_im.get_pixel(el_kemik * 3, r)
+	var q := hareket_im.get_pixel(el_kemik * 3 + 1, r)
+	var s := hareket_im.get_pixel(el_kemik * 3 + 2, r)
+	var y := []
+	var T := Transform3D(Basis(Vector3.UP, h.a), Vector3(h.x, ana.dunya.yer(h.x, h.z) + h.yy, h.z))
+	for v in [kilic_a, kilic_b]:
+		y.append(T * Vector3(p.r * v.x + p.g * v.y + p.b * v.z + p.a, q.r * v.x + q.g * v.y + q.b * v.z + q.a, s.r * v.x + s.g * v.y + s.b * v.z + s.a))
+	return y
+
+
+func egik(b: PackedFloat32Array, o: int, a: float, boy: float, yat: float, on: float) -> void:
+	var m := Basis(Vector3.UP, a) * Basis(Vector3.BACK, -yat) * Basis(Vector3.RIGHT, on)
+	for r in 3:
+		b[o + r * 4] = m.x[r] * boy
+		b[o + r * 4 + 1] = m.y[r] * boy
+		b[o + r * 4 + 2] = m.z[r] * boy
+
+
 func yaz_at(b: PackedFloat32Array, i: int, u: Er) -> void:
 	yaz_yer(b, i * 20, u)
+	if absf(u.yat) > 0.015:
+		egik(b, i * 20, u.a, 1.0, u.yat, 0)
 	b[i * 20 + 16] = at_sat(u.ak, u.as_)
 	b[i * 20 + 17] = u.aes
 	b[i * 20 + 18] = u.amix
@@ -1061,14 +1161,19 @@ func yaz_yer(b: PackedFloat32Array, o: int, u: Er) -> void:
 
 
 func ciz(k: Vector3, cy: float, _dt: float) -> void:
+	kare_dt = _dt
 	var say := {}
+	var kn: bool = ana.kon_k > 0  # konuşma kamerası: konuşan görünür, araya giren gizlenir
+	if kn:
+		cy = atan2(ana.kon_b.x - k.x, ana.kon_b.z - k.z)
+	var yk := Vector2(ana.kon_b.x - k.x, ana.kon_b.z - k.z).length() - 0.5
 	var s := sin(cy)
 	var c := cos(cy)
 	for u: Er in l + ceset:
 		var x := u.x - k.x
 		var z := u.z - k.z
 		var d := sqrt(x * x + z * z)
-		if d < (3.2 if u.atl else 2.6) and u.olu == 0 and not ana.kmt.acik:
+		if d < (yk if kn else (3.2 if u.atl else 2.6)) and u.olu == 0 and not ana.kmt.acik:
 			continue  # kameranın önünü kapatmasın
 		if d > 5 and (x * s + z * c) / d < (0.0 if ana.kmt.acik else 0.25):
 			continue
@@ -1098,11 +1203,12 @@ func ciz(k: Vector3, cy: float, _dt: float) -> void:
 	kume_y.visible_instance_count = 0
 	kume_s.visible_instance_count = 0
 	kume_d.visible_instance_count = 0
+	kume_p.visible_instance_count = 0
 	kume_t.visible_instance_count = 0
 	if ana.silah == "yok":
 		kh = kume_s
 	if ana.kilik:
-		kh = kume_d
+		kh = kume_d if ana.kilik < 3 else kume_p
 	if ana.tug:
 		yaz(buf[kume_t], 0, h)
 		kume_t.buffer = buf[kume_t]
@@ -1234,6 +1340,7 @@ func ok_degdi(o: Ok, u: Er, y: float) -> void:
 			ana.haber("Tam kafadan!")
 		u.gor = zaman
 		ana.cal("darbe%d" % (randi() % 2), u.x, u.z, 3)
+		u.yn = atan2(h.x - u.x, h.z - u.z)
 	elif not u.okcu and not u.mz and randf() < 0.45:
 		ana.cal("celik%d" % (randi() % 3), u.x, u.z, -6)
 		return  # kalkana geldi
@@ -1244,7 +1351,9 @@ func ok_degdi(o: Ok, u: Er, y: float) -> void:
 		oldur(u)
 	elif not u.hv and not u.atl:
 		u.hiz = 1.0
-		oyna(u, "Hit_Chest")
+		if u.kl != "Hit_Knockback":
+			oyna(u, "Hit_Head" if y > 1.5 else "Hit_Chest")
+	ana.iz("kan", u, 1.3)
 
 
 # ---------- at ----------
@@ -1276,6 +1385,8 @@ func at_ciz() -> void:
 	var d := [c, 0, s, ax, 0, 1, 0, ana.dunya.yer(ax, az), -s, 0, c, az]
 	for i in 12:
 		b[i] = d[i]
+	if ana.atli and absf(h.yat) > 0.015:
+		egik(b, 0, aa, 1.0, h.yat, 0)
 	b[16] = at_satir()
 	b[17] = a_es
 	b[18] = a_mix
@@ -1304,8 +1415,10 @@ func ez(dt: float) -> int:  # dörtnala giden at önündekini devirir
 			else:
 				u.hv = false
 				if not u.atl:
-					u.hiz = 0.6
-					oyna(u, "Hit_Chest")
+					u.hiz = 1.1
+					oyna(u, "Hit_Knockback")
+					u.itx = sin(h.a) * 6
+					u.itz = cos(h.a) * 6
 	return n
 
 

@@ -1,6 +1,6 @@
 # Kırık Tuğ · Godot sürümü
 
-Godot 4.8, Compatibility çizicisi. Güncel oyun bu: altı bölüm, serbest dünya ve savaş alanı. Üst klasördeki `index.html` eski tarayıcı sürümü.
+Godot 4.8, Compatibility çizicisi. Güncel oyun bu: yedi bölüm (hikâye tamam), serbest dünya ve savaş alanı. Üst klasördeki `index.html` eski tarayıcı sürümü.
 
 - `ana.gd`: giriş (dokunmatik, klavye, fare), kamera, kahraman, arayüz, kare/sn ölçümü. Telefon dik tutulursa kamera ve arayüz yan döner.
 - `ordu.gd`: askerler. MultiMesh ile topluca çizilir, hareketler `model/hareket.res` dokusundan `kalabalik.gdshaderinc` ile okunur, uzaktakiler sade modele geçer.
@@ -11,9 +11,10 @@ Godot 4.8, Compatibility çizicisi. Güncel oyun bu: altı bölüm, serbest dün
 - `kale.gd`: dördüncü bölüm, Ulukaya kuşatması (sahne 30 karar, 31 koçbaşı, 32 gece, 33 avlu, 34 Alagün). Menüden başlatılırsa deneme ordusu verilir ve kayda işlenmez.
 - `kizilova.gd`: beşinci bölüm, Kızılova yolu (sahne 40 geçit, 41 ordugâha kılıkla sızma, 42 zindan, 43 Bey'le atlı kaçış, 44 geçit savunması). `ana.kilik`: 1 düşman kılığında, 2 tanındı.
 - `beylik.gd`: altıncı bölüm, Kar Eriyene Kadar. Serbest dünyada (`D.g` 7-9) köy kurma, dilekçe, vergi, Aybike ile düello; sonra bahar savaşı (sahne 50 meclis, 51 öncü, 52 Boran Han). Menüden erken denenirse kayıt `deneme/D` bölümüne yazılır.
+- `taht.gd`: yedinci bölüm, Taht (sahne 60 beylerin ordugâhı, 61 meydan savaşı, 62 payitaht sokakları, 63 taht odası, 64 cülus ve sonsöz).
 - `ana.hal` → `dunya.hal`: kurulan köyler, kış (`kar.gdshader`), bahar.
-- `dunya.gd`: yedi harita (`kavakalti`, `meydan`, `magara`, `kamp`, `aldag`, `ulukaya`, `kizilova`), duvarlar (`kutular`, `kapi_yol`), ufuktaki dağlar (`dag.gdshader`) ve ortamlar (`ORT`), yağmur, şimşek, ateş.
-- `arac/`: `yap.gd` (tarayıcı denemesinden dışa aktarılan `ham.json` → Godot modelleri), `bak.gd` (ekran görüntüsü), `sim.gd` (savaş dengesi), `bolum1.gd` (bölümü kendi kendine oynar: `--fixed-fps 30 -s arac/bolum1.gd -- 0` at, `-- 1` orman), `bolum2.gd` (aynısı ikinci bölüm için), `bolum3.gd` (serbest dünya), `bolum4.gd` (`-- 0` koçbaşı, `-- 1` gece), `bolum5.gd` (`-- 0` Tilbe, `-- 1` Yamaç), `bolum6.gd` (`-- 0` beylik ve kazık, `-- 0 x` yalnız savaş, `-- 1` pusu), `kayit.gd` (deneme kaydı ayrı mı), `gecis.gd` ve `gecis5.gd` (serbest dünya ↔ 4. ve 5. bölüm), `yurume.gd` (yürürken kamera dönmesin), `index.html` (yayın sayfası).
+- `dunya.gd`: dokuz harita (`kavakalti`, `meydan`, `magara`, `kamp`, `aldag`, `ulukaya`, `kizilova`, `payitaht`, `taht`), duvarlar (`kutular`, `kapi_yol`), ufuktaki dağlar (`dag.gdshader`) ve ortamlar (`ORT`), yağmur, şimşek, ateş.
+- `arac/`: `yap.gd` (tarayıcı denemesinden dışa aktarılan `ham.json` → Godot modelleri), `bak.gd` (ekran görüntüsü), `sim.gd` (savaş dengesi), `bolum1.gd` (bölümü kendi kendine oynar: `--fixed-fps 30 -s arac/bolum1.gd -- 0` at, `-- 1` orman), `bolum2.gd` (aynısı ikinci bölüm için), `bolum3.gd` (serbest dünya), `bolum4.gd` (`-- 0` koçbaşı, `-- 1` gece), `bolum5.gd` (`-- 0` Tilbe, `-- 1` Yamaç), `bolum6.gd` (`-- 0` beylik ve kazık, `-- 0 x` yalnız savaş, `-- 1` pusu), `bolum7.gd` (`-- 0`, `-- 1`), `hareket_bak.gd` (hareketleri kare kare gösterir), `ayak.gd` (ayağın kaymadığı hızı ölçer), `konusma_bak.gd` (konuşma kameraları), `kayit.gd` (deneme kaydı ayrı mı), `gecis.gd` ve `gecis5.gd` (serbest dünya ↔ 4. ve 5. bölüm), `yurume.gd` (yürürken kamera dönmesin), `index.html` (yayın sayfası).
 - Çıktı: `godot --headless --export-release Web` (iş parçacıksız web şablonu).
 
 Gövde, hareket, ev ve ağaçlar: Quaternius (CC0). Kıyafet, zırh ve işaretler bu oyuna özgü. Yazı tipleri: Alegreya, Inter (SIL OFL). Sesler kodla üretildi.
@@ -25,6 +26,14 @@ Gövde, hareket, ev ve ağaçlar: Quaternius (CC0). Kıyafet, zırh ve işaretle
 - Ölü düşmandan ok: okçudan 4, diğerlerinden 2, en çok 20.
 - At: kılıç, yay (gövde nişana döner) ve dörtnala ezme. Mızraklı atlıya 1,7 kat vurur.
 - Yay, kalkan ve binicilik duruşları `gorunus-denemesi/araclar/dok.js` içinde hesaplanıp dokuya yazılır; at da orada yumuşatılıp eyerlenir.
+
+- Adımlar hıza uyar (`ADIM`, `yurut`): yürüyüş, tempo, koşu. Yeni yürüyüş hareketi eklenince `ayak.gd` ile ölç.
+- Ağır vuruş ve dörtnala çarpma düşmanı yere serebilir. Üç ölüm hareketi darbenin yönüne göre seçilir.
+- Konuşurken kamera konuşana döner (`KISILER`, `gorunur`). Zorluk menüden: kolay, normal, zor (`ana.zor`).
+
+## Her bölümden sonra kontrol
+
+Hareket (kayma, geçiş, tekrar), görüntü (yakın plan, ışık, okunurluk), denge (otomatik oyuncu + kayıp sayısı), kamera ve kalabalıkta arayüz.
 
 ## Kontroller
 
@@ -45,5 +54,5 @@ Her ordu kılıçlı, mızraklı, okçu ve atlı birliklerinden oluşur (`Bolum`
 2. Komutan modu (bitti, geri bildirim bekleniyor)
 3. Dört bölümün ve serbest dünyanın taşınması (bitti)
 4. Kızılova yolu, Bey'in kurtarılması (bitti); kendi beyliğin ve Han'la bahar savaşı (bitti)
-5. Taht savaşı ve padişahlık (sırada, 7. bölüm)
-6. Cila: yüzler, ses, müzik, kayıt, telefon uygulaması
+5. Taht savaşı ve padişahlık (bitti)
+6. Cila (sırada): yüzler, ses, müzik, kayıt, telefon uygulaması
