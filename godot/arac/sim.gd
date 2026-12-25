@@ -5,7 +5,7 @@ func _initialize() -> void: a = load("res://ana.tscn").instantiate(); root.add_c
 func _process(_d) -> bool:
 	n += 1
 	if n < 3: return false
-	for w in [40, 60, 60, 100, 100]:
+	for w in [40, 60, 100, 100]:
 		if a.kart == null: a.menu()
 		a.secilen = w; a.savas(); var t := 0.0; var us := Time.get_ticks_usec(); var k := 0
 		while not a.bitti and t < 400:

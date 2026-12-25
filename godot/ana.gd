@@ -20,11 +20,26 @@ var bitti := false
 var vk := 0
 var sira := 0.0
 var vt := 0.0
+var uzak := 0.0
 var vur_ok := false
 var kac_t := 0.0
 var son_yara := 9.0
 var dusen := 0
 var sarsinti := 0.0
+var silah := "kilic"
+var okum := 20
+var ger := 0.0
+var geriyor := false
+var kalkan := false
+var atli := false
+var agir := false
+var basili := 0.0
+var son_vurus := ""
+var yak := 0.0  # nişan alırken kamera yaklaşır
+var duyuru := ""
+var duyuru_t := 0.0
+var toz_t := 0.0
+var toz := CPUParticles3D.new()
 # ölçüm
 var kare := PackedFloat32Array()
 var gecen := 0.0
@@ -58,12 +73,13 @@ func _ready() -> void:
 	cam.near = 0.1
 	cam.far = 420
 	add_child(cam)
-	for a in ["celik0", "celik1", "celik2", "darbe0", "darbe1", "savur"]:
+	for a in ["celik0", "celik1", "celik2", "darbe0", "darbe1", "savur", "yay", "nal"]:
 		ses[a] = load("res://ses/%s.wav" % a)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		sesler.append(p)
+	toz_kur()
 	arayuz()
 	get_viewport().size_changed.connect(boyut)
 	boyut()
@@ -163,7 +179,68 @@ func vur_yer() -> Vector2:
 
 
 func kac_yer() -> Vector2:
-	return Vector2(kok.size.x - 180, kok.size.y - 52)
+	return Vector2(kok.size.x - 56, kok.size.y - 176)
+
+
+func kalkan_yer() -> Vector2:
+	return Vector2(kok.size.x - 182, kok.size.y - 50)
+
+
+func silah_yer() -> Vector2:
+	return Vector2(kok.size.x - 150, kok.size.y - 140)
+
+
+func at_yer() -> Vector2:
+	return Vector2(kok.size.x / 2, kok.size.y - 34)
+
+
+func at_yakin() -> bool:
+	return atli or Vector2(ordu.ax - h.x, ordu.az - h.z).length() < 3.6
+
+
+func haber(m: String) -> void:
+	duyuru = m
+	duyuru_t = 1.5
+
+
+func toz_kur() -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2(0.7, 0.7)
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(0.5, 0.0)
+	var r := Gradient.new()
+	r.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	g.gradient = r
+	g.width = 32
+	g.height = 32
+	m.albedo_texture = g
+	q.material = m
+	toz.mesh = q
+	toz.amount = 26
+	toz.lifetime = 1.1
+	toz.local_coords = false
+	toz.emitting = false
+	toz.visible = false
+	toz.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	toz.emission_sphere_radius = 0.45
+	toz.direction = Vector3.UP
+	toz.spread = 60
+	toz.initial_velocity_min = 0.4
+	toz.initial_velocity_max = 1.2
+	toz.gravity = Vector3(0, -0.4, 0)
+	toz.scale_amount_min = 0.7
+	toz.scale_amount_max = 1.9
+	var ra := Gradient.new()
+	ra.colors = PackedColorArray([Color(0.62, 0.52, 0.42, 0.34), Color(0.62, 0.52, 0.42, 0)])
+	toz.color_ramp = ra
+	add_child(toz)
 
 
 func ciz_canlar() -> void:
@@ -186,10 +263,29 @@ func ciz_canlar() -> void:
 	canlar.draw_string(f, Vector2(o, 44), "Kızılova %d" % k, HORIZONTAL_ALIGNMENT_RIGHT, 120, 14)
 	if bitti:
 		return
-	for d in [[vur_yer(), 46.0, "Vur", Color(0.68, 0.15, 0.17, 0.85)], [kac_yer(), 34.0, "Sıyrıl", Color(0.2, 0.14, 0.16, 0.7)]]:
+	var koyu := Color(0.2, 0.14, 0.16, 0.7)
+	var dl := [[vur_yer(), 46.0, "Vur" if silah == "kilic" else ("Bırak" if geriyor else "Ger"), Color(0.68, 0.15, 0.17, 0.85)], [silah_yer(), 32.0, "Yay" if silah == "kilic" else "Kılıç", koyu]]
+	if not atli:
+		dl.append([kac_yer(), 32.0, "Sıyrıl", koyu])
+		if silah == "kilic":
+			dl.append([kalkan_yer(), 36.0, "Kalkan", Color(0.42, 0.3, 0.2, 0.9) if kalkan else koyu])
+	if at_yakin():
+		dl.append([at_yer(), 30.0, "İn" if atli else "Bin", Color(0.45, 0.32, 0.14, 0.85)])
+	if silah == "yay":
+		var c := kok.size / 2
+		var r := lerpf(17, 6, clampf(ger, 0, 1))
+		canlar.draw_arc(c, r, 0, TAU, 28, Color(1, 1, 1, 0.85), 1.6, true)
+		canlar.draw_circle(c, 1.8, Color(1, 1, 1, 0.9))
+	if duyuru_t > 0:
+		var a := minf(1, duyuru_t * 2)
+		canlar.draw_string_outline(f, Vector2(o - 150, 84), duyuru, HORIZONTAL_ALIGNMENT_CENTER, 300, 17, 5, Color(0, 0, 0, 0.5 * a))
+		canlar.draw_string(f, Vector2(o - 150, 84), duyuru, HORIZONTAL_ALIGNMENT_CENTER, 300, 17, Color(1, 0.9, 0.7, a))
+	for d in dl:
 		canlar.draw_circle(d[0], d[1], d[3])
 		canlar.draw_arc(d[0], d[1], 0, TAU, 40, Color(1, 1, 1, 0.35), 2, true)
 		canlar.draw_string(f, d[0] + Vector2(-50, 6), d[2], HORIZONTAL_ALIGNMENT_CENTER, 100, 17 if d[1] > 40 else 14)
+	if silah == "yay":
+		canlar.draw_string(f, vur_yer() + Vector2(-50, 26), "%d ok" % okum, HORIZONTAL_ALIGNMENT_CENTER, 100, 13)
 	for q in parmak.values():
 		if q.r == "j":
 			canlar.draw_arc(q.b, 46, 0, TAU, 40, Color(1, 1, 1, 0.4), 2, true)
@@ -221,7 +317,7 @@ func kart_ac() -> VBoxContainer:
 func menu() -> void:
 	var v := kart_ac()
 	v.add_child(yazi("Kavakaltı önünde savaş", 28, true))
-	var a := yazi("Solda sürükle: yürü. Sağda sürükle: bak.\nVur ve Sıyrıl düğmeleri sağ altta.", 14)
+	var a := yazi("Solda sürükle: yürü. Sağda sürükle: bak.\nKılıçta basılı tut: ağır vuruş. Yayda basılı tut, sürükle, bırak.\nAtın yanında: Bin. Düşman ölülerinden ok toplanır." if DisplayServer.is_touchscreen_available() else "WASD yürü, sol tuş vur, sağ tuş kalkan, boşluk sıyrıl.\nQ yay, basılı tut ve bırak. F ata bin.", 14)
 	a.modulate.a = 0.85
 	v.add_child(a)
 	var s := HBoxContainer.new()
@@ -259,6 +355,16 @@ func savas() -> void:
 	vt = 0
 	kac_t = 0
 	son_yara = 9
+	silah = "kilic"
+	okum = 20
+	ger = 0
+	geriyor = false
+	kalkan = false
+	atli = false
+	agir = false
+	basili = 0
+	duyuru_t = 0
+	h.bel = 0
 	kare.clear()
 	git = Vector2.ZERO
 	parmak.clear()
@@ -295,17 +401,28 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		var p := ic(e.position)
 		if e.pressed:
-			if p.distance_to(vur_yer()) < 56:
-				vurus()
-			elif p.distance_to(kac_yer()) < 44:
+			if p.distance_to(vur_yer()) < 52:
+				parmak[e.index] = {r = "v", b = p, s = p}
+				bas()
+			elif not atli and p.distance_to(kac_yer()) < 40:
 				siyril()
+			elif p.distance_to(silah_yer()) < 38:
+				silah_deg()
+			elif not atli and silah == "kilic" and p.distance_to(kalkan_yer()) < 44:
+				parmak[e.index] = {r = "k", b = p, s = p}
+				kalkan = true
+			elif at_yakin() and p.distance_to(at_yer()) < 38:
+				binis()
 			elif p.x < kok.size.x * 0.45 and not parmak.values().any(func(q): return q.r == "j"):
 				parmak[e.index] = {r = "j", b = p, s = p}
 			else:
 				parmak[e.index] = {r = "b", b = p, s = p}
 		else:
-			if parmak.has(e.index) and parmak[e.index].r == "j":
-				git = Vector2.ZERO
+			if parmak.has(e.index):
+				match parmak[e.index].r:
+					"j": git = Vector2.ZERO
+					"v": birak()
+					"k": kalkan = false
 			parmak.erase(e.index)
 	elif e is InputEventScreenDrag and parmak.has(e.index):
 		var p := ic(e.position)
@@ -320,22 +437,131 @@ func _input(e: InputEvent) -> void:
 		if e is InputEventMouseMotion:
 			cy -= e.relative.x * 0.003 / kok.scale.x
 			cp = clampf(cp + e.relative.y * 0.003 / kok.scale.x, -0.2, 0.8)
-		elif e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			vurus()
-		elif e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
-			siyril()
-	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_SPACE:
-		siyril()
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				bas()
+			else:
+				birak()
+		elif e.button_index == MOUSE_BUTTON_RIGHT:
+			kalkan = e.pressed and silah == "kilic" and not atli
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_SPACE: siyril()
+			KEY_Q: silah_deg()
+			KEY_F: binis()
 
 
-func vurus() -> void:
+func bas() -> void:
+	basili = 0.0001
+	if silah == "kilic":
+		vurus()
+	elif okum > 0 and h.can > 0 and kac_t <= 0:
+		geriyor = true
+		ger = 0
+	else:
+		haber("Ok kalmadı")
+
+
+func birak() -> void:
+	basili = 0
+	if geriyor:
+		if ger > 0.3:
+			ok_birak()
+		geriyor = false
+		ger = 0
+
+
+func silah_deg() -> void:
+	if h.can <= 0 or kac_t > 0:
+		return
+	silah = "yay" if silah == "kilic" else "kilic"
+	kalkan = false
+	geriyor = false
+	ger = 0
+	vt = 0
+	basili = 0
+	cal("savur", 0, 0, -9)
+
+
+func binis() -> void:
+	if h.can <= 0 or kac_t > 0 or not at_yakin():
+		return
+	atli = not atli
+	kalkan = false
+	vt = 0
+	h.hz = 0
+	if atli:
+		h.x = ordu.ax
+		h.z = ordu.az
+		h.a = ordu.aa
+	else:
+		h.yy = 0
+		h.bel = 0
+		h.x += cos(h.a) * 1.1
+		h.z -= sin(h.a) * 1.1
+		ordu.at_oyna("Idle_Loop")
+
+
+# ekranın ortasındaki nokta; yakındaki düşmana hafif yardım
+func nisan() -> Vector3:
+	var p := cam.position
+	var f := Vector3(sin(cy) * cos(cp), -sin(cp), cos(cy) * cos(cp))
+	var en := 0.05
+	var s := Vector3.ZERO
+	for u in ordu.l:
+		if not u.tak or u.olu > 0:
+			continue
+		var q := Vector3(u.x, dunya.yer(u.x, u.z) + 1.25, u.z) - p
+		var t := q.dot(f)
+		if t < 2 or t > 60:
+			continue
+		var d := (q - f * t).length() / t
+		if d < maxf(en, 0.45 / t):
+			en = d
+			var y := clampf((p + f * t).y, dunya.yer(u.x, u.z) + 0.5, dunya.yer(u.x, u.z) + 1.75)
+			s = Vector3(u.x, y, u.z)
+	if s != Vector3.ZERO:
+		return s
+	for i in 60:
+		p += f
+		if p.y < dunya.yer(p.x, p.z):
+			break
+	return p
+
+
+func ok_birak() -> void:
+	var g := clampf(ger, 0, 1)
+	var n := nisan()
+	var y: float = dunya.yer(h.x, h.z) + 1.5 + h.yy
+	var a := Vector3(h.x, y, h.z)
+	var d := Vector2(n.x - h.x, n.z - h.z).length()
+	var hiz := 42.0 * (0.45 + 0.55 * g)
+	var t := maxf(d / hiz, 0.03)
+	var v := Vector3((n.x - a.x) / t, (n.y - y) / t + 4.9 * t, (n.z - a.z) / t)
+	ordu.firlat(a + v.normalized() * 0.5, v, 0, 3.0 + 4.0 * g, true)
+	okum -= 1
+	vt = 0.42
+	h.hiz = 1.0
+	ordu.oyna(h, "At_Yay_At" if atli else "Yay_At")
+	cal("yay", 0, 0, 3)
+
+
+func vurus(ag := false) -> void:
 	if h.can <= 0 or kac_t > 0:
 		return
 	if vt > 0.12:
 		sira = 0.35
 		return
-	var a: Array = [["Sword_Regular_A", 1.2, 0.3], ["Sword_Regular_B", 1.2, 0.35], ["Sword_Regular_C", 2.6, 0.3], ["Sword_Attack", 2.1, 0.36]][vk % 4]
-	vk += 1
+	agir = ag
+	var l := [["Sword_Regular_A", 1.2, 0.3], ["Sword_Regular_B", 1.2, 0.35], ["Sword_Regular_C", 2.6, 0.3], ["Sword_Attack", 2.4, 0.36]]
+	if atli:
+		l = [["At_Vur_A", 1.1, 0.3], ["At_Vur_B", 1.2, 0.35], ["At_Vur_C", 2.4, 0.36]]
+	elif ag:
+		l = [["Sword_Attack", 1.7, 0.36]]
+	l = l.filter(func(q): return q[0] != son_vurus or ag)
+	var a: Array = l[randi() % l.size()]
+	son_vurus = a[0]
+	kalkan = false
 	h.hiz = a[1]
 	ordu.oyna(h, a[0])
 	vt = ordu.KL[a[0]][2] / a[1]
@@ -345,8 +571,11 @@ func vurus() -> void:
 
 
 func siyril() -> void:
-	if h.can <= 0 or kac_t > 0:
+	if h.can <= 0 or kac_t > 0 or atli:
 		return
+	kalkan = false
+	geriyor = false
+	ger = 0
 	h.hiz = 2.3
 	ordu.oyna(h, "Roll")
 	kac_t = ordu.KL["Roll"][2] / 2.3
@@ -362,17 +591,32 @@ func yonu(x: float, y: float) -> float:
 	return atan2(s * y - c * x, c * y + s * x)
 
 
-func yaralan(g: float) -> void:
+func yaralan(g: float, x: float, z: float) -> void:
 	if kac_t > 0.12 or h.can <= 0 or bitti:
+		return
+	if kalkan and vt <= 0 and absf(angle_difference(h.a, atan2(x - h.x, z - h.z))) < 1.25:
+		cal("celik%d" % (randi() % 3), 0, 0, 2)
+		sarsinti = 0.1
 		return
 	h.can -= g
 	son_yara = 0
 	sarsinti = 0.22
 	cal("darbe%d" % (randi() % 2), 0, 0, 3)
 	if h.can <= 0:
+		if atli:
+			binis_dus()
 		h.hiz = 1.0
 		ordu.oyna(h, "Death01")
 		bitir(false)
+
+
+func binis_dus() -> void:
+	atli = false
+	h.yy = 0
+	h.bel = 0
+	h.x += cos(h.a) * 1.1
+	h.z -= sin(h.a) * 1.1
+	ordu.at_oyna("Run_Loop")
 
 
 # ---------- her kare ----------
@@ -383,8 +627,21 @@ func _process(ham_dt: float) -> void:
 	if basla:
 		kahraman(dt)
 	ordu.adim(dt, basla)
-	kamera(dt)
-	ordu.ciz(cam.position, cy, dt)
+	toz.emitting = atli and h.hz > 5
+	toz_t = toz_t + dt if toz.emitting else 0.0
+	toz.visible = toz_t > 0.15 or (toz.visible and not toz.emitting)
+	toz.position = Vector3(ordu.ax, dunya.yer(ordu.ax, ordu.az) + 0.15, ordu.az)
+	if atli:
+		var gx: float = h.x
+		var gz: float = h.z
+		kamera(dt)
+		binici()
+		ordu.ciz(cam.position, cy, dt)
+		h.x = gx
+		h.z = gz
+	else:
+		kamera(dt)
+		ordu.ciz(cam.position, cy, dt)
 	dunya.adim(dt, h)
 	canlar.queue_redraw()
 	olc(ham_dt)
@@ -401,7 +658,26 @@ func kahraman(dt: float) -> void:
 	var l := minf(1, Vector2(x, y).length())
 	if bitti:
 		l = 0
-	cy -= git.x * dt * 0.7
+		geriyor = false
+		kalkan = false
+	cy -= git.x * dt * (0.9 if atli else 0.7)
+	duyuru_t -= dt
+	if basili > 0:
+		basili += dt
+		if basili > 0.5 and silah == "kilic" and not atli and vt < 0.15:
+			basili = 0
+			vt = 0
+			vurus(true)
+	if geriyor:
+		ger = minf(1.0, ger + dt / 0.75)
+	var n_ok: int = ordu.topla_ok()
+	if n_ok and okum < 20:
+		n_ok = mini(n_ok, 20 - okum)
+		okum += n_ok
+		haber("+%d ok" % n_ok)
+	if atli:
+		ata(dt, x, y, l)
+		return
 	vt -= dt
 	sira -= dt
 	if kac_t > 0:
@@ -410,19 +686,86 @@ func kahraman(dt: float) -> void:
 	else:
 		if vt <= 0 and sira > 0:
 			vurus()
-		h.hz = lerpf(h.hz, l * 4.8 * (0.25 if vt > 0 else 1.0), 1 - exp(-dt * 9))
-		if l > 0.1:
+		var yav := 0.25 if vt > 0 else (0.4 if geriyor or kalkan else 1.0)
+		h.hz = lerpf(h.hz, l * 4.8 * yav, 1 - exp(-dt * 9))
+		if geriyor or kalkan or (vt > 0 and silah == "yay"):
+			h.a += angle_difference(h.a, cy) * (1 - exp(-dt * 14))
+		elif l > 0.1:
 			h.a += angle_difference(h.a, yonu(x, y)) * (1 - exp(-dt * 10))
 		if vt <= 0:
 			h.hiz = 1.0
-			ordu.oyna(h, "Jog_Fwd_Loop" if h.hz > 3.2 else ("Walk_Loop" if h.hz > 0.3 else "Idle_Shield_Loop"))
-	h.x += sin(h.a) * h.hz * dt
-	h.z += cos(h.a) * h.hz * dt
+			if geriyor:
+				if h.hz > 0.3 and ger > 0.5:
+					ordu.oyna(h, "Yay_Yuru_Loop")
+				elif h.kl != "Yay_Cek":
+					ordu.oyna(h, "Yay_Cek")
+					h.s = ger * 0.62
+			elif kalkan:
+				ordu.oyna(h, "Kalkan_Yuru_Loop" if h.hz > 0.3 else "Kalkan_Loop")
+			else:
+				ordu.oyna(h, "Jog_Fwd_Loop" if h.hz > 3.2 else ("Walk_Loop" if h.hz > 0.3 else ("Idle_Shield_Loop" if silah == "kilic" else "Idle_Loop")))
+	# nişanda ve kalkan arkasında yana da yürünür
+	var yn: float = yonu(x, y) if (geriyor or kalkan) and l > 0.1 else h.a
+	h.x += sin(yn) * h.hz * dt
+	h.z += cos(yn) * h.hz * dt
 	dunya.carp(h)
-	if vt > 0 and not vur_ok and h.s >= h.vur_an:
+	if vt > 0 and silah == "kilic" and not vur_ok and h.s >= h.vur_an:
 		vur_ok = true
 		var n: int = ordu.kahraman_vurdu()
 		dusen += n
+
+
+func ata(dt: float, x: float, y: float, l: float) -> void:
+	h.hz = lerpf(h.hz, l * (8.0 if geriyor else 10.5), 1 - exp(-dt * (1.6 if l > 0.1 else 2.6)))
+	if l > 0.1:
+		var d := angle_difference(h.a, yonu(x, y))
+		h.a += clampf(d * (1 - exp(-dt * 4)), -2.6 * dt, 2.6 * dt)
+	h.x += sin(h.a) * h.hz * dt
+	h.z += cos(h.a) * h.hz * dt
+	dunya.carp(h)
+	ordu.ax = h.x
+	ordu.az = h.z
+	ordu.aa = h.a
+	if h.hz > 5:
+		ordu.at_oyna("Run_Loop", h.hz / 9.0)
+	elif h.hz > 0.4:
+		ordu.at_oyna("Walk_Loop", clampf(h.hz / 1.9, 0.7, 1.9))
+	else:
+		ordu.at_oyna("Idle_Loop")
+	nal -= dt * h.hz
+	if nal < 0:
+		nal = 3.1 if h.hz > 5 else 1.6
+		cal("nal", 0, 0, -6)
+	if h.hz > 6.5:
+		dusen += ordu.ez(dt)
+	vt -= dt
+	sira -= dt
+	if vt <= 0 and sira > 0 and silah == "kilic":
+		vurus()
+	var hb := clampf(angle_difference(h.a, cy), -2.4, 2.4) if geriyor or (silah == "yay" and vt > 0) else 0.0
+	h.bel = lerpf(h.bel, hb, 1 - exp(-dt * 12))
+	if absf(h.bel) < 0.02 and hb == 0:
+		h.bel = 0
+	if vt <= 0:
+		h.hiz = 1.0
+		if geriyor:
+			if h.kl != "At_Yay_Cek":
+				ordu.oyna(h, "At_Yay_Cek")
+				h.s = ger * 0.62
+		else:
+			ordu.oyna(h, "At_Loop")
+	if vt > 0 and silah == "kilic" and not vur_ok and h.s >= h.vur_an:
+		vur_ok = true
+		dusen += ordu.kahraman_vurdu()
+
+var nal := 0.0
+
+
+func binici() -> void:  # eyer nerede ise kahraman orada
+	var e: Vector2 = ordu.eyer()
+	h.yy = e.x - 0.47
+	h.x = ordu.ax + sin(ordu.aa) * (e.y + 0.31)
+	h.z = ordu.az + cos(ordu.aa) * (e.y + 0.31)
 
 
 func kamera(dt: float) -> void:
@@ -431,8 +774,11 @@ func kamera(dt: float) -> void:
 	var c := cos(cy)
 	var f := Vector3(s * cos(cp), -sin(cp), c * cos(cp))
 	var sag := Vector3(-c, 0, s)
-	var bas := Vector3(h.x, dunya.yer(h.x, h.z) + 1.5, h.z) + sag * 0.55
-	var p: Vector3 = bas - f * cd
+	yak = lerpf(yak, 1.0 if geriyor else 0.0, 1 - exp(-dt * 8))
+	var at := 1.0 if atli else 0.0
+	uzak = lerpf(uzak, at, 1 - exp(-dt * 4))
+	var bas := Vector3(h.x, dunya.yer(h.x, h.z) + 1.5 + uzak * 0.95 + yak * 0.12, h.z) + sag * lerpf(0.55, 0.72, yak)
+	var p: Vector3 = bas - f * lerpf(cd + uzak * 2.0, 2.3 + uzak * 1.4, yak)
 	p.y = maxf(p.y, dunya.yer(p.x, p.z) + 0.35)
 	if sarsinti > 0:
 		p += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * sarsinti * 0.3

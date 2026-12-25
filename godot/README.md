@@ -10,4 +10,12 @@ Godot 4.8, Compatibility çizicisi. Bu ilk adım: Kavakaltı önünde 40, 60 vey
 
 Gövde, hareket, ev ve ağaçlar: Quaternius (CC0). Kıyafet, zırh ve işaretler bu oyuna özgü. Yazı tipleri: Alegreya, Inter (SIL OFL). Sesler kodla üretildi.
 
-Eksik: yay, at, komutan modu, kalkan, hikâye, kayıt.
+## Kurallar
+
+- Kılıç: dokun hafif vuruş (rastgele değişir), basılı tut ağır vuruş. Yay: basılı tut, sürükleyip nişan al, bırak; kafadan vuruş 1,7 kat.
+- Kalkan önden gelen vuruşu ve oku keser. Can 5 saniye darbe almazsan yarıya kadar dolar.
+- Ölü düşmandan ok: okçudan 4, diğerlerinden 2, en çok 20.
+- At: kılıç, yay (gövde nişana döner) ve dörtnala ezme. Mızraklı atlıya 1,7 kat vurur.
+- Yay, kalkan ve binicilik duruşları `gorunus-denemesi/araclar/dok.js` içinde hesaplanıp dokuya yazılır; at da orada yumuşatılıp eyerlenir.
+
+Eksik: komutan modu, düşman atlısı, yorgunluk ve moral, hikâye, kayıt.

@@ -14,8 +14,9 @@ with sync_playwright() as p:
     def dok(x,y,t=250):
         c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]});g.wait_for_timeout(t);c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});g.wait_for_timeout(1500)
     dok(390-295,380,900);g.wait_for_timeout(5000);g.screenshot(path='w1.png')
-    c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':130,'y':120,'id':1}]});g.wait_for_timeout(600)
-    c.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':174,'y':120,'id':1}]});g.wait_for_timeout(9000)
-    c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':174,'y':120,'id':1},{'x':70,'y':690,'id':2}]});g.wait_for_timeout(1500);g.screenshot(path='w2.png');b.close()
+    L=lambda x,y:(390-y,x)  # yatay -> dik ekran
+    x,y=L(760-150,390-140);dok(x,y,700);g.wait_for_timeout(1500)
+    x,y=L(760-84,390-80);c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]});g.wait_for_timeout(7000);g.screenshot(path='w1.png')
+    c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});g.wait_for_timeout(2500);x,y=L(380,390-34);dok(x,y,700);g.wait_for_timeout(4000);g.screenshot(path='w2.png');b.close()
 import cv2,numpy as np
 cv2.imwrite('w.png',np.vstack([cv2.rotate(cv2.imread(f'w{i}.png'),cv2.ROTATE_90_COUNTERCLOCKWISE) for i in range(3)]))

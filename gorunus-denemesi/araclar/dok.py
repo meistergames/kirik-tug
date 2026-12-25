@@ -9,4 +9,4 @@ with sync_playwright() as p:
     g.route('**/three@0.160.0/**',lambda r:r.fulfill(body=open('node_modules/three/'+r.request.url.split('three@0.160.0/')[1]).read(),content_type='text/javascript'))
     g.route(lambda u:'meshoptimizer@' in u,lambda r:r.fulfill(body=open('node_modules/meshoptimizer/meshopt_simplifier.js').read(),content_type='text/javascript'));g.route('**/fonts.g*/**',lambda r:r.abort());g.route('**/sahne.js',lambda r:r.fulfill(body=s,content_type='text/javascript'))
     g.goto('http://127.0.0.1:8123/index.html');g.wait_for_function('self.DOK&&self.stil',timeout=60000);g.evaluate('stil.dur()')
-    o=g.evaluate('DOK()');open('/home/claude/godot/ham.json','w').write(o);j=json.loads(o);print(j['nb'],j['n'],len(o)>>20,'MB',{k:[[len(base64.b64decode(x['i']))//12 for x in l] for l in v] for k,v in j['m'].items()});print({k:round(v['d'],2) for k,v in j['kl'].items()});b.close()
+    o=g.evaluate('DOK()');open('/home/claude/godot/ham.json','w').write(o);j=json.loads(o);print(j['nb'],j['n'],j['at']['nb'],j['at']['n'],j['pelvis'],j['atb'],len(o)>>20,'MB',{k:[[len(base64.b64decode(x['i']))//12 for x in l] for l in v] for k,v in j['m'].items()});b.close()
