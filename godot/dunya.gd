@@ -7,6 +7,7 @@ var env := Environment.new()
 var gokm := ShaderMaterial.new()
 var gece := false
 var harita := "kavakalti"
+var izg := PackedFloat32Array()  # büyük haritada yükseklik ızgarası (1 m)
 var agac := {}  # 4 m kareler: gövdeye çarpma
 var ortam_ad := ""
 var taban_isik := 1.0
@@ -19,6 +20,7 @@ const ORT := {
 	aksam = {a = "#e9a77c", b = "#5a6a9c", g = "#ffb265", d = Vector3(-0.6, 0.5, 0.5), gr = "#ffd0a4", ge = 1.5, ar = "#c6cce6", ae = 1.25, sr = "#d59a78", s0 = 28, s1 = 150, at = 2.0},
 	gece = {a = "#26345a", b = "#080d1e", g = "#6f88c8", d = Vector3(-0.5, 0.62, 0.5), gr = "#a9c0ff", ge = 1.0, ar = "#6f8ad0", ae = 1.0, sr = "#1c2740", s0 = 14, s1 = 95, at = 5.0},
 	firtina = {a = "#2c3850", b = "#0d1322", g = "#3c4c74", d = Vector3(-0.45, 0.66, 0.4), gr = "#9db4ea", ge = 0.8, ar = "#7088c0", ae = 0.95, sr = "#222d44", s0 = 9, s1 = 78, at = 7.0},
+	gun = {a = "#cfd6d8", b = "#5c80ac", g = "#ffe6b8", d = Vector3(-0.45, 0.72, 0.4), gr = "#ffecce", ge = 1.4, ar = "#a9b8d2", ae = 0.98, sr = "#bcc3c4", s0 = 34, s1 = 165, at = 1.5},
 	kuru = {a = "#2a3a60", b = "#0a1024", g = "#7088c0", d = Vector3(-0.5, 0.6, 0.45), gr = "#a4bcf4", ge = 0.95, ar = "#6c84c0", ae = 0.95, sr = "#1e2a44", s0 = 14, s1 = 92, at = 7.0},
 	safak = {a = "#e0a08c", b = "#5a6690", g = "#ffa878", d = Vector3(0.7, 0.3, 0.45), gr = "#ffc09a", ge = 1.35, ar = "#aab0d0", ae = 1.1, sr = "#b9949a", s0 = 20, s1 = 115, at = 1.0},
 	magara = {a = "#0b0b12", b = "#07070c", g = "#000000", d = Vector3(0, 1, 0), gr = "#000000", ge = 0.0, ar = "#5a6488", ae = 0.5, sr = "#0a0a10", s0 = 8, s1 = 30, at = 7.5},
@@ -42,6 +44,14 @@ func yol(x: float, z: float) -> float:
 			var y := Geometry2D.get_closest_point_to_segment(q, YL[i], YL[i + 1])
 			m = maxf(m, clampf(1.7 - y.distance_to(q) * 0.55, 0, 1))
 		return m
+	if harita == "aldag":
+		var q := Vector2(x, z)
+		var m := maxf(clampf(1.7 - Vector2(x, z - 1).length() / 5.2, 0, 1), clampf(1.5 - q.distance_to(Vector2(3, -20)) / 7.0, 0, 0.9))
+		for l in YOLLAR:
+			m = maxf(m, clampf(1.55 - uzak_yol(q, l) * 0.6, 0, 1))
+		for k in 3:
+			m = maxf(m, clampf(1.5 - q.distance_to(Vector2(KOR[k][0], KOR[k][1])) / 7.0, 0, 0.95))
+		return maxf(m, clampf(1.3 - DERE_D(q) * 0.4, 0, 0.8))
 	if harita == "kamp":
 		return clampf(maxf(1.5 - Vector2(x * 0.8, z - 6).length() / 9.0, (1.5 - absf(x - sin(z * 0.2) * 1.4) * 0.6) * float(z < 4)) + 0.25 * sin(x * 0.8) * sin(z * 0.7), 0, 0.95)
 	var a := absf(x - sin(z * 0.12) * 1.6)
@@ -53,8 +63,20 @@ const YO := [Vector2(-3, 36), Vector2(-44, 52), Vector2(-76, 22), Vector2(-82, -
 
 
 func yer(x: float, z: float) -> float:
+	if izg.size():
+		var fx := clampf(x + 120, 0, 238.9)
+		var fz := clampf(z + 120, 0, 238.9)
+		var i := int(fx)
+		var j := int(fz)
+		fx -= i
+		fz -= j
+		var o := j * 240 + i
+		return lerpf(lerpf(izg[o], izg[o + 1], fx), lerpf(izg[o + 240], izg[o + 241], fx), fz)
 	if harita == "magara":
 		return 0.0
+	if harita == "aldag":
+		var dd := DERE_D(Vector2(x, z))
+		return aldag_ham(x, z) - (1.15 * exp(-dd * dd / 6.0) if dd < 7 else 0.0)
 	var r := sqrt(x * x + z * z)
 	if harita == "kamp":
 		return clampf((r - 16) / 26, 0, 1) * (0.9 * sin(x * 0.08 + 1) * cos(z * 0.07) + 0.3 * sin(x * 0.2 + z * 0.14)) + maxf(0, r - 58) * 0.3
@@ -94,12 +116,23 @@ func _ready() -> void:
 	ates.light_color = Color("#ff8a3c")
 	ates.omni_range = 15
 	add_child(ates)
+	if harita == "aldag":
+		var q := PackedFloat32Array()
+		q.resize(240 * 240)
+		for j in 240:
+			for i in 240:
+				q[j * 240 + i] = yer(i - 120, j - 120)
+		izg = q
 	zemin()
 	oku()
 	kur()
 	yerlestir()
 	if harita == "kavakalti":
 		ates_koy(4.2, 3, 1.0)
+	elif harita == "aldag":
+		ates_koy(4.2, 3, 1.0)
+		for q in [[-50, 28], [52, -22], [-66, -78]]:
+			ates_koy(q[0], q[1], 1.1, 0.0, true)
 	elif harita == "kamp":
 		ates_koy(-1, 5, 1.15)
 		ates_koy(5.6, 11.2, 0.4, 1.5)
@@ -139,6 +172,30 @@ func ortam(k: String) -> void:
 	sim_t = 7.0 if k == "firtina" else 1e9
 
 
+func ortam_ara(x: String, y: String, k: float) -> void:  # iki ortam arası yumuşak geçiş
+	var p: Dictionary = ORT[x]
+	var q: Dictionary = ORT[y]
+	var r := func(n: String) -> Color: return Color(p[n]).lerp(Color(q[n]), k)
+	ortam_ad = x
+	gece = x == "kuru"
+	yon = p.d.normalized().slerp(q.d.normalized(), k)
+	for n in ["a", "b", "g"]:
+		gokm.set_shader_parameter(n, r.call(n))
+	gokm.set_shader_parameter("d", yon)
+	gunes.visible = true
+	gunes.look_at_from_position(Vector3.ZERO, -yon)
+	gunes.light_color = r.call("gr")
+	gunes.light_energy = lerpf(p.ge, q.ge, k)
+	env.ambient_light_color = r.call("ar")
+	taban_isik = lerpf(p.ae, q.ae, k)
+	env.ambient_light_energy = taban_isik
+	env.fog_light_color = r.call("sr")
+	if not get_parent().kmt.acik:
+		env.fog_depth_begin = lerpf(p.s0, q.s0, k)
+		env.fog_depth_end = lerpf(p.s1, q.s1, k)
+	taban = lerpf(p.at, q.at, k)
+
+
 func simsek() -> void:
 	flas = 1.0
 	get_parent().cal("gok", 0, 0, 2)
@@ -154,16 +211,16 @@ func renkli() -> StandardMaterial3D:
 	return renk_m
 
 
-func ates_koy(x: float, z: float, b: float, yk := 0.0) -> void:
+func ates_koy(x: float, z: float, b: float, yk := 0.0, yerel := false) -> void:
 	var y := yer(x, z)
-	if b > 0.6:
+	if b > 0.6 and not yerel:
 		ates.position = Vector3(x, y + 1.1, z)
 	else:
 		var i := OmniLight3D.new()
 		i.light_color = Color("#ff8a3c")
-		i.omni_range = 8
-		i.light_energy = 2.5
-		i.position = Vector3(x, y + yk + 0.3, z)
+		i.omni_range = 13 if yerel else 8
+		i.light_energy = 4.0 if yerel else 2.5
+		i.position = Vector3(x, y + yk + (1.1 if yerel else 0.3), z)
 		add_child(i)
 	var od := StandardMaterial3D.new()
 	od.albedo_color = Color("#2c1c15")
@@ -440,6 +497,9 @@ func kur() -> void:
 	if harita == "kamp":
 		kamp()
 		return
+	if harita == "aldag":
+		aldag()
+		return
 	ev(-11, 4, PI / 2)
 	ev(-10, 16, PI * 0.62, 2)
 	ev(11, 2, -PI / 2, 2)
@@ -515,6 +575,121 @@ func meydan() -> void:
 	i.omni_range = 7
 	i.position = Vector3(mg.x, yer(mg.x, mg.y) + 1.4, mg.y + 0.4)
 	add_child(i)
+
+
+func bos_yer(q: Vector2) -> bool:
+	if DERE_D(q) < 5 or evler.any(func(e): return e.distance_to(q) < 7):
+		return false
+	var c := Vector2i(floori(q.x / 4), floori(q.y / 4))
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			for a: Vector2 in agac.get(c + Vector2i(i, j), []):
+				if a.distance_to(q) < 2:
+					return false
+	return true
+
+
+const DERE := [Vector2(-118, 66), Vector2(-86, 52), Vector2(-62, 44), Vector2(-39, 38), Vector2(-33, 14), Vector2(-42, -12), Vector2(-36, -40), Vector2(-44, -64), Vector2(-40, -92), Vector2(-50, -120)]
+const YOLLAR := [[Vector2(0, -26), Vector2(0, -8), Vector2(0, 14), Vector2(3, 34), Vector2(-2, 62), Vector2(-4, 104)], [Vector2(-3, 8), Vector2(-20, 19), Vector2(-36, 26), Vector2(-50, 28)], [Vector2(2, -14), Vector2(24, -16), Vector2(52, -22)], [Vector2(0, -26), Vector2(-16, -44), Vector2(-40, -60), Vector2(-66, -78)], [Vector2(4, 6), Vector2(30, 24), Vector2(56, 36)]]
+const KOR := [[-50, 28, 13.0], [52, -22, 14.0], [-66, -78, 15.0], [78, 44, 8.0], [-88, -14, 8.0], [18, 90, 8.0]]
+
+
+func DERE_D(q: Vector2) -> float:
+	return uzak_yol(q, DERE)
+
+
+func aldag_ham(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	var y := clampf((r - 22) / 26, 0, 1) * (1.7 * sin(x * 0.045 + 1) * cos(z * 0.04) + 0.7 * sin(x * 0.11 + z * 0.07) + 0.2 * sin(x * 0.3) * cos(z * 0.27))
+	y += 4.5 * exp(-((x - 14) * (x - 14) + (z - 74) * (z - 74)) / 260.0) + 3.2 * exp(-((x - 70) * (x - 70) + (z - 14) * (z - 14)) / 500.0)
+	return y + maxf(0, r - 104) * 0.7
+
+
+func aldag() -> void:
+	ev(-11, 4, PI / 2)
+	ev(-10, 16, PI * 0.62, 2)
+	ev(11, 2, -PI / 2, 2)
+	ev(12, 15, -PI * 0.6, 1, false)
+	ev(18, 27, -PI * 0.8)
+	ev(-12, -9, PI * 0.42, 1, false)
+	ev(13, -11, -PI * 0.45)
+	koy("Prop_Wagon", 5.6, 0, -4.6, 0.7)
+	for i in 5:
+		koy("Prop_WoodenFence_Single", -7.2 + i * 0.12, 0, -3 - i * 2, PI / 2 + 0.05)
+	for i in 6:
+		koy("Prop_WoodenFence_Single", 1.9 + i * 2.0, yer(1.9 + i * 2, -28.5), -28.5, 0)
+	var acik := func(q: Vector2, y: float) -> bool: return q.length() > 27 and DERE_D(q) > 4 and YOLLAR.all(func(l): return uzak_yol(q, l) > y) and KOR.all(func(k): return q.distance_to(Vector2(k[0], k[1])) > k[2])
+	var gur := FastNoiseLite.new()
+	gur.seed = 9
+	gur.frequency = 0.022
+	serp(["Pine_1", "Pine_3", "Pine_1", "CommonTree_1"], 250, func(q): return acik.call(q, 4.0) and gur.get_noise_2d(q.x, q.y) > 0.05 and q.length() < 106, 0.85, 1.7)
+	serp(["CommonTree_1", "CommonTree_3", "Pine_3"], 46, func(q): return acik.call(q, 5.0) and gur.get_noise_2d(q.x, q.y) < 0.0 and q.length() < 100, 0.7, 1.15)
+	serp(["Pine_3", "Pine_1"], 70, func(q): return q.length() > 104 and absf(q.x + 4) > 6, 1.2, 1.9)
+	serp(["Bush_Common", "Fern_1", "Bush_Common"], 130, func(q): return acik.call(q, 2.5), 0.4, 0.95)
+	serp(["Rock_Medium_1", "Rock_Medium_2"], 70, func(q): return acik.call(q, 3.0), 0.3, 1.5)
+	serp(["Grass_Common_Short", "Grass_Common_Tall", "Grass_Common_Short"], 1500, func(q): return yol(q.x, q.y) < 0.3 and DERE_D(q) > 1.5 and q.length() > 16 and q.length() < 104, 0.28, 0.55)
+	# derenin kıyı taşları
+	for i in 70:
+		var t := zar.randf() * (DERE.size() - 1.001)
+		var p: Vector2 = DERE[int(t)].lerp(DERE[int(t) + 1], fmod(t, 1.0))
+		var a := zar.randf() * TAU
+		p += Vector2(sin(a), cos(a)) * zar.randf_range(1.6, 3.2)
+		koy(["Rock_Medium_1", "Rock_Medium_2"][i % 2], p.x, yer(p.x, p.y) - 0.1, p.y, a, zar.randf_range(0.12, 0.4))
+	# kamplar: çadır, sandık, bayrak
+	for q in [[-50, 28, 3], [52, -22, 3], [-66, -78, 5]]:
+		for i in q[2]:
+			var a: float = 0.5 + float(i) / q[2] * TAU
+			duz("e_cadir", Vector2(q[0] + sin(a) * 8.4, q[1] + cos(a) * 8.4), a + PI)
+		duz("e_sancak", Vector2(q[0] - 2.6, q[1] + 2.8), 0.6)
+		for i in 3:
+			koy("Prop_Crate", q[0] + 3.4 + i * 0.9, yer(q[0] + 3.4, q[1] - 3.2), q[1] - 3.2 + i % 2 * 0.5, i, 0.7)
+	# hazineler: dikili taş çemberi
+	for q in [[78, 44], [-88, -14], [18, 90]]:
+		for i in 7:
+			var a := i / 7.0 * TAU + 0.2
+			duz("e_tas", Vector2(q[0] + sin(a) * 3.6, q[1] + cos(a) * 3.6), a, 0.75 + (i * 5 % 4) * 0.13)
+	su()
+
+
+func duz(ad: String, p: Vector2, a: float, s := 1.0) -> void:
+	var d := MeshInstance3D.new()
+	d.mesh = load("res://model/%s0.res" % ad)
+	d.material_override = renkli()
+	d.transform = Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * s), Vector3(p.x, yer(p.x, p.y), p.y))
+	d.visibility_range_end = 130
+	add_child(d)
+
+
+func su() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 0
+	var on := Vector2.ZERO
+	for i in DERE.size() - 1:
+		var k := int(DERE[i].distance_to(DERE[i + 1]) / 2)
+		for j in k:
+			var p: Vector2 = DERE[i].lerp(DERE[i + 1], float(j) / k)
+			var y: Vector2 = (DERE[i + 1] - DERE[i]).normalized()
+			if i and j < 3:
+				y = y.lerp((DERE[i] - DERE[i - 1]).normalized(), 0.5 - j * 0.16).normalized()
+			var s := y.orthogonal() * 3.4
+			var h := aldag_ham(p.x, p.y) - 0.42
+			for e in [1, -1]:
+				st.set_normal(Vector3.UP)
+				st.set_uv(Vector2(e, n * 0.5))
+				st.add_vertex(Vector3(p.x + s.x * e, h, p.y + s.y * e))
+			if n:
+				for t in [n * 2 - 2, n * 2, n * 2 - 1, n * 2 - 1, n * 2, n * 2 + 1]:
+					st.add_index(t)
+			n += 1
+			on = p
+	var m := ShaderMaterial.new()
+	m.shader = load("res://su.gdshader")
+	var d := MeshInstance3D.new()
+	d.mesh = st.commit()
+	d.material_override = m
+	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(d)
 
 
 func kamp() -> void:
@@ -642,7 +817,7 @@ func carp(h: RefCounted) -> void:
 				if q < 0.8 and q > 0.01:
 					h.x = a.x + (h.x - a.x) / q * 0.8
 					h.z = a.y + (h.z - a.y) / q * 0.8
-	var s: float = {kamp = 66.0, kavakalti = 75.0, meydan = 112.0, magara = 6.2}[harita]
+	var s: float = {aldag = 107.0, kamp = 66.0, kavakalti = 75.0, meydan = 112.0, magara = 6.2}[harita]
 	var r := Vector2(h.x, h.z).length()
 	if r > s:
 		h.x *= s / r

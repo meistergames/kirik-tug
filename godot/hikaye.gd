@@ -36,7 +36,8 @@ var ok_atti := false
 var kalk_t := 0.0
 # yazılar
 var ip := ""
-var ip_m := ""
+var ip_d := ""
+var ip_f := ""
 var gor := {}
 var alt := ""
 var alt_t := 0.0
@@ -54,12 +55,16 @@ var kb = null
 var cfg := ConfigFile.new()
 var emirli := false  # yoldaşlara emir düğmeleri
 var b2: RefCounted
+var d3: RefCounted
 
 
 func kur() -> void:
 	b2 = load("res://bolum2.gd").new()
 	b2.hk = self
 	b2.ana = ana
+	d3 = load("res://serbest.gd").new()
+	d3.hk = self
+	d3.ana = ana
 	cfg.load(KAYIT)
 	gor = cfg.get_value("oyun", "ipucu", {})
 	perde.color = Color(0.03, 0.02, 0.04)
@@ -123,7 +128,8 @@ func ipucu(k: String, dok: String, fare: String) -> void:
 	if gor.has(k) or ip == k:
 		return
 	ip = k
-	ip_m = dok if DisplayServer.is_touchscreen_available() else fare
+	ip_d = dok
+	ip_f = fare
 
 
 func ip_bit(k: String) -> void:
@@ -235,6 +241,12 @@ func perde_ac(m: String, s: float, ac := 1.0) -> void:  # sahne kararmış açı
 
 
 func kapat() -> void:
+	if d3.panel:
+		d3.panel.queue_free()
+		d3.panel = null
+	ana.kG = 1.0
+	ana.yG = 1.0
+	ana.zG = 1.0
 	emirli = false
 	acik = false
 	don = false
@@ -324,6 +336,10 @@ func basla(s: int) -> void:
 	at_sec = al("at")
 	sargi = al("sargi")
 	tuggos = al("tuggos")
+	if s >= 20:
+		yaz({n = 20})
+		d3.kur()
+		return
 	if s >= 10:
 		b2.kur(s)
 		return
@@ -514,7 +530,7 @@ func son() -> void:
 	gorev_ver("")
 	konus([["Tilbe", "O tuğu sakla. Bir gün yeniden dikeceğiz." if tuggos == 1 else "Peki şimdi ne yapacaksın?"], ["Sen", "Önce adını öğreneceğim. Bizi satanın adını."]], null, func():
 		kara("", func():
-			yaz({n = 0, bitti = maxi(1, int(al("bitti", 0)))})
+			yaz({n = 10, bitti = maxi(1, int(al("bitti", 0)))})
 			var m := "Atla kaçtın, izciler seni buldu ama artık bir atın var." if at_sec else "Ormandan kaçtın, kimse izini bulamadı."
 			m += "\n" + ("Tek sargını Tilbe’ye verdin, sana bir can borçlu." if sargi == 1 else "Yaranı kendin sardın, Tilbe topallayarak yürüyor.")
 			kapat()
@@ -522,14 +538,14 @@ func son() -> void:
 
 
 func oldu() -> void:  # kahraman düştü
-	var s := as_
-	sonra(0, func(): pass)
+	if as_ == 20:
+		d3.yenil()
 	await get_tree().create_timer(2.0).timeout
 	if not acik:
 		return
 	var v: VBoxContainer = ana.kart_ac()
 	v.add_child(ana.yazi("Yere düştün", 28, true))
-	v.add_child(ana.yazi("Son sahneden devam edersin.", 14))
+	v.add_child(ana.yazi("Köylüler seni bulur. Altınının bir kısmını ve askerlerinin yarısını kaybettin." if as_ == 20 else "Son sahneden devam edersin.", 14))
 	v.add_child(ana.dugme("Yeniden dene", func():
 		ana.kart_kapat()
 		kara("", func(): basla(int(al("n", 1)) if int(al("n", 1)) > 0 else 1), 0.3), Color("#b3202a")))
@@ -569,6 +585,9 @@ func adim(dt: float) -> void:
 		kalkt -= dt
 		if kalkt <= 0:
 			s3()
+		return
+	if as_ >= 20:
+		d3.adim(dt)
 		return
 	if as_ >= 10:
 		b2.adim(dt)
@@ -667,6 +686,13 @@ func dovus_ip() -> void:
 # ---------- çizim ----------
 func metin(cn: Control, f: Font, m: String, y: float, b: int, r: Color, g := 560.0) -> void:
 	var x: float = ana.kok.size.x / 2 - g / 2
+	if y == 28 and emirli:  # can çubuğu ile emir düğmeleri arasına sığdır
+		var yer: float = ana.kok.size.x - 216 - (286 if as_ == 20 else 206)
+		while b > 10 and f.get_string_size(m, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x > yer:
+			b -= 1
+		cn.draw_string_outline(f, Vector2(214, y), m, HORIZONTAL_ALIGNMENT_LEFT, yer, b, 5, Color(0, 0, 0, 0.6))
+		cn.draw_string(f, Vector2(214, y), m, HORIZONTAL_ALIGNMENT_LEFT, yer, b, r)
+		return
 	cn.draw_string_outline(f, Vector2(x, y), m, HORIZONTAL_ALIGNMENT_CENTER, g, b, 5, Color(0, 0, 0, 0.6 * r.a))
 	cn.draw_string(f, Vector2(x, y), m, HORIZONTAL_ALIGNMENT_CENTER, g, b, r)
 
@@ -675,6 +701,8 @@ func ciz(cn: Control, f: Font) -> void:
 	if don:
 		return
 	var o: Vector2 = ana.kok.size
+	if as_ == 20:
+		d3.ciz(cn, f)
 	var p = hedp()
 	if gorev != "":
 		var m := gorev
@@ -686,7 +714,7 @@ func ciz(cn: Control, f: Font) -> void:
 		cn.draw_rect(Rect2(o.x / 2 - 59, 39, 118 * fark, 5), Color("#e8b84a").lerp(Color("#e0463a"), fark))
 		metin(cn, f, "Fark ediliyorsun", 60, 12, Color(1, 0.85, 0.7))
 	if ip != "":
-		metin(cn, f, ip_m, 84, 16, Color("#ffd98a"))
+		metin(cn, f, ip_d if ana.dokunmatik else ip_f, 84, 16, Color("#ffd98a"))
 	if alt_t > 0:
 		metin(cn, f, alt, o.y - 92, 17, Color(1, 1, 1, minf(1, alt_t * 2)), 460)
 	if p == null:

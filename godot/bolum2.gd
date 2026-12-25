@@ -297,7 +297,7 @@ func son() -> void:
 	m += ("%d köylü toprağı için düştü." % olu if olu else "Köylülerin hepsi sağ kaldı.") if halk == 1 else "Kazıklar işe yaradı, tek köylü bile ölmedi."
 	m += "\n" + ("Kanca adını Kızılova’ya taşıyor." if s == 1 else "Kanca ambarda, anlatacak çok şeyi var.") + " Ve artık haini biliyorsun: Alagün."
 	hk.kara("", func():
-		hk.yaz({n = 0, bitti = 2})
+		hk.yaz({n = 20, bitti = maxi(2, int(hk.al("bitti", 0)))})
 		hk.kapat()
 		ana.menu("Aldağ düşmedi", m), 0.4)
 

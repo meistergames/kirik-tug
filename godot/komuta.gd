@@ -41,7 +41,7 @@ func ac(v: bool) -> void:
 
 
 func kendi() -> Array:
-	return ana.ordu.bl.filter(func(b): return b.tak == 0 and b.sag > 0 and not b.kac)
+	return ana.ordu.bl.filter(func(b): return b.tak == 0 and b.sag > 0 and b.u.size() > 0 and not b.kac and b.u[0].sabit != "Idle_Loop" and not b.u[0].ad in ["köylü", "gönüllü"])
 
 
 func secili() -> Array:
@@ -54,7 +54,10 @@ func dugmeler() -> Array:
 	if ana.hik.acik:
 		if not ana.hik.emirli:
 			return []
-		l.pop_back()
+		if ana.hik.as_ != 20 or not acik and ana.hik.d3.er_say() < 8:
+			l.pop_back()
+		if ana.hik.as_ == 20 and not acik:
+			l.append(["Harita", 58])
 	var r := []
 	var sx: float = ana.kok.size.x - 14
 	for i in range(l.size() - 1, -1, -1):
@@ -86,6 +89,7 @@ func dugme_bas(q: Vector2) -> bool:
 				"Hücum": emir("saldir")
 				"Tut": emir("tut")
 				"Peşimden": emir("izle")
+				"Harita": ana.hik.d3.harita()
 				_: ac(not acik)
 			return true
 	for k in kartlar():
@@ -98,6 +102,10 @@ func dugme_bas(q: Vector2) -> bool:
 
 func emir(e: String) -> void:
 	ana.hik.ip_bit("emir")
+	if e == "saldir" and ana.hik.acik:  # hücum, yakındaki habersiz düşmanı da uyandırır
+		for u in ana.ordu.l:
+			if u.nobet and u.olu == 0 and Vector2(u.x - ana.h.x, u.z - ana.h.z).length() < 32:
+				ana.ordu.uyandir(u)
 	for b in secili() if acik else kendi():
 		ana.ordu.emir(b, e)
 	ana.cal("boru", 0, 0, -3)
@@ -162,8 +170,9 @@ func surukle(v: Vector2, don: bool) -> void:
 		var c := cos(y)
 		x += (v.x * c + v.y * s * 1.3) * o
 		z += (-v.x * s + v.y * c * 1.3) * o
-		x = clampf(x, -55, 55)
-		z = clampf(z, -85, 20)
+		var g := Vector2(x, z).limit_length(105) if ana.hik.acik else Vector2(clampf(x, -55, 55), clampf(z, -85, 20))
+		x = g.x
+		z = g.y
 
 
 func yer_bul(ham: Vector2) -> Vector3:
@@ -206,6 +215,8 @@ func dokun(ham: Vector2, q: Vector2) -> void:
 	imlec = 1.2
 	var l := secili()
 	if u and u.tak:
+		if u.nobet:
+			ana.ordu.uyandir(u)
 		for b in l:
 			ana.ordu.emir(b, "saldir")
 			b.hed = u.b
@@ -257,8 +268,8 @@ func ciz(cn: Control, f: Font) -> void:
 		for m in tum:
 			if {"Hücum": "saldir", "Tut": "tut", "Peşimden": "izle"}.get(b[1], "") == m.emir:
 				v = true
-		cn.draw_style_box(ana.kutu(Color("#c79a4a") if b[1] in ["Komuta", "Dövüş"] else (Color(0.5, 0.17, 0.18, 0.9) if v else Color(0.2, 0.14, 0.16, 0.75)), 6, 0), b[0])
-		cn.draw_string(f, b[0].position + Vector2(0, 20), b[1], HORIZONTAL_ALIGNMENT_CENTER, b[0].size.x, 13, Color("#2a1a20") if b[1] in ["Komuta", "Dövüş"] else Color.WHITE)
+		cn.draw_style_box(ana.kutu(Color("#c79a4a") if b[1] in ["Komuta", "Dövüş", "Harita"] else (Color(0.5, 0.17, 0.18, 0.9) if v else Color(0.2, 0.14, 0.16, 0.75)), 6, 0), b[0])
+		cn.draw_string(f, b[0].position + Vector2(0, 20), b[1], HORIZONTAL_ALIGNMENT_CENTER, b[0].size.x, 13, Color("#2a1a20") if b[1] in ["Komuta", "Dövüş", "Harita"] else Color.WHITE)
 	for k in kartlar():
 		var r: Rect2 = k[0]
 		var v: bool = sec == k[1] or (sec == null and k[1] != null)
@@ -268,7 +279,7 @@ func ciz(cn: Control, f: Font) -> void:
 		if k[1] == null:
 			cn.draw_string(f, r.position + Vector2(0, 25), "Hepsi", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 13)
 			continue
-		cn.draw_string(f, r.position + Vector2(7, 16), AD[k[1].tip], HORIZONTAL_ALIGNMENT_LEFT, 74, 12)
+		cn.draw_string(f, r.position + Vector2(7, 16), (k[1].ad if k[1].ad != "" else AD[k[1].tip]), HORIZONTAL_ALIGNMENT_LEFT, 74, 12)
 		cn.draw_string(f, r.position + Vector2(0, 16), str(k[1].sag), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 7, 12, Color("#e0c080"))
 		var w := r.size.x - 14
 		for i in 2:

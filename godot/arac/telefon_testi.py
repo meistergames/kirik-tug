@@ -6,12 +6,20 @@ class Q(http.server.SimpleHTTPRequestHandler):
 sv=http.server.ThreadingHTTPServer(('127.0.0.1',8124),Q);threading.Thread(target=sv.serve_forever,daemon=True).start()
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-    g=b.new_context(viewport={'width':390,'height':760},device_scale_factor=1,has_touch=True,is_mobile=True).new_page()
-    g.on('pageerror',lambda e:print('HATA',str(e)[:300]));g.on('console',lambda m:m.type in('error','warning') and print('KONSOL',m.text[:300]))
-    g.goto('http://127.0.0.1:8124/index.html');g.wait_for_function("document.getElementById('y').style.display=='none'||document.getElementById('c').style.display=='none'",timeout=120000);g.wait_for_timeout(9000);g.screenshot(path='w0.png')
-    c=g.context.new_cdp_session(g);L=lambda x,y:(390-y,x)
+    def ac(**k):
+        g=b.new_context(**k).new_page();g.on('pageerror',lambda e:print('HATA',str(e)[:300]));g.on('console',lambda m:m.type=='error' and print('KONSOL',m.text[:300]))
+        g.goto('http://127.0.0.1:8124/index.html');g.wait_for_function("document.getElementById('y').style.display=='none'",timeout=120000);g.wait_for_timeout(7000);return g
+    # bilgisayar: 3. bölüm, tıkla, Q, tekerlek
+    g=ac(viewport={'width':700,'height':360});g.screenshot(path='w0.png')
+    g.mouse.click(465,236);g.wait_for_timeout(24000);g.mouse.click(350,200);g.wait_for_timeout(1500);g.keyboard.press('q');g.wait_for_timeout(1500)
+    for i in range(4):g.mouse.wheel(0,120);g.wait_for_timeout(300)
+    g.wait_for_timeout(2500);g.screenshot(path='w1.png');print('kilit',g.evaluate('!!document.pointerLockElement'));g.context.close()
+    # telefon: iki parmak
+    g=ac(viewport={'width':360,'height':700},has_touch=True,is_mobile=True);c=g.context.new_cdp_session(g);L=lambda x,y:(360-y,x)
     T=lambda t,l:c.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[dict(zip('xy',L(*q)),id=i) for i,q in enumerate(l)]})
-    T('touchStart',[(380,246)]);g.wait_for_timeout(700);T('touchEnd',[]);g.wait_for_timeout(22000)
-    T('touchStart',[(130,250)]);g.wait_for_timeout(500);T('touchMove',[(130,206)]);g.wait_for_timeout(9000);g.screenshot(path='w1.png');T('touchMove',[(140,206)]);g.wait_for_timeout(9000);g.screenshot(path='w2.png');b.close()
+    T('touchStart',[(465,236)]);g.wait_for_timeout(600);T('touchEnd',[]);g.wait_for_timeout(24000)
+    T('touchStart',[(250,150),(450,150)]);g.wait_for_timeout(900)
+    for d in(30,60,85):T('touchMove',[(250+d,150),(450-d,150)]);g.wait_for_timeout(700)
+    T('touchEnd',[]);g.wait_for_timeout(2500);g.screenshot(path='w2.png');b.close()
 import cv2,numpy as np
-cv2.imwrite('w.png',np.vstack([cv2.rotate(cv2.imread(f'w{i}.png'),cv2.ROTATE_90_COUNTERCLOCKWISE) for i in range(3)]))
+cv2.imwrite('w.png',np.vstack([cv2.imread('w0.png'),cv2.imread('w1.png'),cv2.rotate(cv2.imread('w2.png'),cv2.ROTATE_90_COUNTERCLOCKWISE)]))

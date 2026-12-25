@@ -21,6 +21,13 @@ var h: RefCounted  # kahraman
 var cy := 0.0
 var cp := 0.16
 var cd := 4.4
+var yakin := 1.0  # kullanıcının yakınlaştırması
+var dokunmatik := true  # son kullanılan aygıt: parmak mı, fare ve klavye mi
+var kilit_yok := 0
+var kis := 0.0
+var kG := 1.0
+var yG := 1.0
+var zG := 1.0
 var git := Vector2.ZERO
 var parmak := {}
 var basla := false
@@ -73,6 +80,7 @@ var sesler: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
+	dokunmatik = DisplayServer.is_touchscreen_available()
 	hik = HIKAYE.new()
 	hik.ana = self
 	add_child(hik)
@@ -321,7 +329,7 @@ func ciz_canlar() -> void:
 	if hik.etk_yakin():
 		var r := Rect2(at_yer() - Vector2(62, 18), Vector2(124, 38))
 		canlar.draw_style_box(kutu(Color("#c79a4a"), 19, 0), r)
-		canlar.draw_string(f, r.position + Vector2(0, 25), hik.etk.ad, HORIZONTAL_ALIGNMENT_CENTER, 124, 15, Color("#2a1a20"))
+		canlar.draw_string(f, r.position + Vector2(0, 25), hik.etk.ad + ("" if dokunmatik else " (E)"), HORIZONTAL_ALIGNMENT_CENTER, 124, 15, Color("#2a1a20"))
 	var dl := [[vur_yer(), 46.0, "Vur" if silah == "kilic" else ("Bırak" if geriyor else "Ger"), Color(0.68, 0.15, 0.17, 0.85)], [silah_yer(), 32.0, "Yay" if silah == "kilic" else "Kılıç", koyu]]
 	if surun or silah == "yok":
 		dl = []
@@ -341,9 +349,15 @@ func ciz_canlar() -> void:
 	for d in dl:
 		canlar.draw_circle(d[0], d[1], d[3])
 		canlar.draw_arc(d[0], d[1], 0, TAU, 40, Color(1, 1, 1, 0.35), 2, true)
-		canlar.draw_string(f, d[0] + Vector2(-50, 6), d[2], HORIZONTAL_ALIGNMENT_CENTER, 100, 17 if d[1] > 40 else 14)
+		canlar.draw_string(f, d[0] + Vector2(-50, 6 if dokunmatik else 1), d[2], HORIZONTAL_ALIGNMENT_CENTER, 100, 17 if d[1] > 40 else 14)
+		if not dokunmatik:
+			var tus: String = {"Vur": "sol tık", "Ger": "sol tık", "Bırak": "", "Yay": "Q", "Kılıç": "Q", "Sıyrıl": "boşluk", "Kalkan": "sağ tık", "Bin": "F", "İn": "F"}.get(d[2], "")
+			canlar.draw_string(f, d[0] + Vector2(-50, 16), tus, HORIZONTAL_ALIGNMENT_CENTER, 100, 11, Color("#ffd98a"))
+	if not dokunmatik and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and kilit_yok < 2:
+		canlar.draw_string_outline(f, Vector2(kok.size.x / 2 - 200, kok.size.y - 14), "Tıkla: fareyle etrafına bak", HORIZONTAL_ALIGNMENT_CENTER, 400, 13, 4, Color(0, 0, 0, 0.6))
+		canlar.draw_string(f, Vector2(kok.size.x / 2 - 200, kok.size.y - 14), "Tıkla: fareyle etrafına bak", HORIZONTAL_ALIGNMENT_CENTER, 400, 13, Color("#ffd98a"))
 	if silah == "yay":
-		canlar.draw_string(f, vur_yer() + Vector2(-50, 26), "%d ok" % okum, HORIZONTAL_ALIGNMENT_CENTER, 100, 13)
+		canlar.draw_string(f, vur_yer() + Vector2(-50, 26 if dokunmatik else 32), "%d ok" % okum, HORIZONTAL_ALIGNMENT_CENTER, 100, 13)
 	for q in parmak.values():
 		if q.r == "j":
 			canlar.draw_arc(q.b, 46, 0, TAU, 40, Color(1, 1, 1, 0.4), 2, true)
@@ -417,15 +431,50 @@ func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPad
 			kart_kapat()
 			hik.kara("", func(): hik.basla(n), 0.3), Color("#b3202a")))
 	var bt: int = hik.al("bitti", 0)
-	for q in [[1, "1. bölüm: Meydandan Sonra", 1], [2, "2. bölüm: Aldağ Düşmedi", 10]]:
-		v.add_child(dugme(q[1], func():
+	if n <= 1:
+		var ad: Array = [["Hikâyeye başla", 1], ["2. bölüm: Aldağ Düşmedi", 10], ["3. bölüm: Serbest Aldağ", 20]][mini(bt, 2)]
+		v.add_child(dugme(ad[0], func():
 			kart_kapat()
-			hik.kara("", func(): hik.basla(q[2]), 0.0), Color("#b3202a") if n <= 1 and q[0] == mini(bt + 1, 2) else Color("#4a3338")))
-	v.add_child(dugme("Savaş alanı ve komuta", savas_menu))
+			hik.kara("", func(): hik.basla(ad[1]), 0.0), Color("#b3202a")))
+	var br := HBoxContainer.new()
+	br.add_theme_constant_override("separation", 8)
+	for q in [["1. bölüm", 1], ["2. bölüm", 10], ["3. bölüm", 20]]:
+		var dg := dugme(q[0], func():
+			kart_kapat()
+			hik.kara("", func(): hik.basla(q[1]), 0.0))
+		dg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		br.add_child(dg)
+	v.add_child(br)
+	var sr := HBoxContainer.new()
+	sr.add_theme_constant_override("separation", 8)
+	for q in [["Savaş alanı", savas_menu], ["Kontroller", kontrol_karti]]:
+		var dg := dugme(q[0], q[1])
+		dg.custom_minimum_size = Vector2(0, 40)
+		dg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sr.add_child(dg)
+	v.add_child(sr)
+
+
+func kontrol_karti() -> void:
+	var v := kart_ac()
+	v.add_child(yazi("Kontroller", 26, true))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 18)
+	g.add_theme_constant_override("v_separation", 3)
+	var l := [["Solda sürükle", "yürü"], ["Sağda sürükle", "etrafına bak"], ["İki parmak", "yakınlaş, uzaklaş"], ["Vur", "dokun: vuruş, basılı tut: ağır vuruş"], ["Yay", "yaya geç; basılı tut, nişan al, bırak"], ["Kalkan", "basılı tut"], ["Sıyrıl", "vuruştan kaç"]] if dokunmatik else [["W A S D", "yürü"], ["Fare", "etrafına bak (tıkla: fareyi kilitle, Esc: bırak)"], ["Tekerlek, + ve −", "yakınlaş, uzaklaş"], ["Sol tık", "vur; basılı tut: ağır vuruş"], ["Q", "kılıç ve yay arasında geç"], ["Yayda sol tık", "basılı tut, nişan al, bırak"], ["Sağ tık", "kalkan"], ["Boşluk", "sıyrıl"], ["E", "al, konuş"], ["F", "ata bin, in"], ["1  2  3", "Hücum, Tut, Peşimden"], ["C", "komutan modu"], ["M", "harita"]]
+	for q in l:
+		var a := yazi(q[0], 14)
+		a.add_theme_color_override("font_color", Color("#e0b060"))
+		g.add_child(a)
+		g.add_child(yazi(q[1], 14))
+	v.add_child(g)
+	v.add_child(dugme("Geri", menu))
 
 
 func savas_menu() -> void:
 	hik.kapat()
+	yakin = 1.0
 	basla = false
 	surun = false
 	silah = "kilic"
@@ -435,7 +484,7 @@ func savas_menu() -> void:
 	h = ordu.h
 	var v := kart_ac()
 	v.add_child(yazi("Kavakaltı önünde savaş", 28, true))
-	var a := yazi("Solda sürükle: yürü. Sağda sürükle: bak.\nKılıçta basılı tut: ağır vuruş. Yayda basılı tut, sürükle, bırak.\nAtın yanında: Bin. Sağ üstte emirler ve Komuta." if DisplayServer.is_touchscreen_available() else "WASD yürü, sol tuş vur, sağ tuş kalkan, boşluk sıyrıl.\nQ yay, basılı tut ve bırak. F ata bin. 1 2 3 emir, C komuta.", 14)
+	var a := yazi("Solda sürükle: yürü. Sağda sürükle: bak.\nKılıçta basılı tut: ağır vuruş. Yayda basılı tut, sürükle, bırak.\nAtın yanında: Bin. Sağ üstte emirler ve Komuta." if dokunmatik else "WASD yürü, sol tuş vur, sağ tuş kalkan, boşluk sıyrıl.\nQ yay, basılı tut ve bırak. F ata bin. 1 2 3 emir, C komuta.", 14)
 	a.modulate.a = 0.85
 	v.add_child(a)
 	var s := HBoxContainer.new()
@@ -535,12 +584,24 @@ func bitir(kazandi: bool) -> void:
 
 # ---------- giriş ----------
 func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		dokunmatik = true
+	elif e is InputEventKey or e is InputEventMouse and e.device != InputEvent.DEVICE_ID_EMULATION and (not e is InputEventMouseMotion or e.relative.length() > 3):
+		dokunmatik = false
 	if not basla or bitti or hik.don:
+		return
+	if e is InputEventMouseButton and e.pressed and not kmt.acik and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		yaklas(0.92 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.09)
+		return
+	if e is InputEventKey and e.pressed and e.keycode in [KEY_PLUS, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT, KEY_EQUAL]:
+		yaklas(1.09 if e.keycode in [KEY_MINUS, KEY_KP_SUBTRACT] else 0.92)
 		return
 	if e is InputEventKey and hik.acik and e.pressed and not e.echo and e.physical_keycode == KEY_E:
 		hik.etk_yap()
 	if e is InputEventKey and hik.acik and hik.emirli and e.pressed and not e.echo:
 		match e.physical_keycode:
+			KEY_C when hik.as_ == 20 and (kmt.acik or hik.d3.er_say() >= 8): kmt.ac(not kmt.acik)
+			KEY_M when hik.as_ == 20 and not kmt.acik: hik.d3.harita()
 			KEY_1: kmt.emir("saldir")
 			KEY_2: kmt.emir("tut")
 			KEY_3: kmt.emir("izle")
@@ -575,9 +636,16 @@ func _input(e: InputEvent) -> void:
 			elif at_yakin() and p.distance_to(at_yer()) < 38:
 				binis()
 			elif p.x < kok.size.x * 0.45 and not parmak.values().any(func(q): return q.r == "j"):
-				parmak[e.index] = {r = "j", b = p, s = p}
+				parmak[e.index] = {r = "j", b = p, s = p, t = Time.get_ticks_msec()}
 			else:
 				parmak[e.index] = {r = "b", b = p, s = p}
+			# iki parmak birlikte boş yere konduysa yakınlaştırma
+			var bos: Array = parmak.keys().filter(func(i): return parmak[i].r == "b" or parmak[i].r == "j" and Time.get_ticks_msec() - parmak[i].get("t", 0) < 220 and git.length() < 0.35)
+			if parmak.has(e.index) and parmak[e.index].r in ["b", "j"] and bos.size() == 2:
+				for i in bos:
+					parmak[i].r = "z"
+				git = Vector2.ZERO
+				kis = parmak[bos[0]].s.distance_to(parmak[bos[1]].s)
 		else:
 			if parmak.has(e.index):
 				match parmak[e.index].r:
@@ -596,6 +664,14 @@ func _input(e: InputEvent) -> void:
 			elif ac < 0.5:
 				g.x *= (ac - 0.24) / 0.26
 			git = g
+		elif q.r == "z":
+			q.s = p
+			var iki: Array = parmak.values().filter(func(w): return w.r == "z")
+			if iki.size() == 2:
+				var u: float = iki[0].s.distance_to(iki[1].s)
+				if u > 12 and kis > 12:
+					yaklas(kis / u)
+				kis = u
 		else:
 			cy -= (p.x - q.s.x) * 0.0052
 			hik.bakis += absf(p.x - q.s.x) * 0.0052
@@ -607,8 +683,11 @@ func _input(e: InputEvent) -> void:
 			hik.bakis += absf(e.relative.x) * 0.003
 			cp = clampf(cp + e.relative.y * 0.003 / kok.scale.x, -0.2, 0.8)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
-			if e.pressed and kmt.dugme_bas(ic(e.position)):
+			if e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and (kmt.dugme_bas(ic(e.position)) or fare_dugme(ic(e.position))):
 				pass
+			elif e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and kilit_yok < 2:
+				kilit_yok += 1  # tarayıcı izin vermezse iki denemeden sonra kilitsiz sürer
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			elif e.pressed:
 				bas()
 			else:
@@ -619,7 +698,38 @@ func _input(e: InputEvent) -> void:
 		match e.physical_keycode:
 			KEY_SPACE: siyril()
 			KEY_Q: silah_deg()
-			KEY_F: binis()
+			KEY_F:
+				if hik.etk_yakin():
+					hik.etk_yap()
+				else:
+					binis()
+
+
+func yaklas(k: float) -> void:
+	yakin = clampf(yakin * k, 0.55, 2.2)
+
+
+func fare_dugme(p: Vector2) -> bool:  # fareyle ekrandaki düğmeye tıklama
+	if hik.etk_yakin() and p.distance_to(at_yer()) < 62:
+		hik.etk_yap()
+	elif surun or silah == "yok":
+		return false
+	elif yay_var and p.distance_to(silah_yer()) < 34:
+		silah_deg()
+	elif not atli and p.distance_to(kac_yer()) < 34:
+		siyril()
+	elif at_yakin() and p.distance_to(at_yer()) < 34:
+		binis()
+	else:
+		return false
+	return true
+
+
+func fare_adim() -> void:  # konuşma, menü ve komutada imleç serbest
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		kilit_yok = 0
+		if not basla or bitti or hik.don or kmt.acik or kart != null or dokunmatik:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func bas() -> void:
@@ -711,7 +821,7 @@ func ok_birak() -> void:
 	var hiz := 42.0 * (0.45 + 0.55 * g)
 	var t := maxf(d / hiz, 0.03)
 	var v := Vector3((n.x - a.x) / t, (n.y - y) / t + 4.9 * t, (n.z - a.z) / t)
-	ordu.firlat(a + v.normalized() * 0.5, v, 0, 3.0 + 4.0 * g, true)
+	ordu.firlat(a + v.normalized() * 0.5, v, 0, (3.0 + 4.0 * g) * yG, true)
 	okum -= 1
 	vt = 0.42
 	h.hiz = 1.0
@@ -771,7 +881,7 @@ func yaralan(g: float, x: float, z: float) -> void:
 		cal("celik%d" % (randi() % 3), 0, 0, 2)
 		sarsinti = 0.1
 		return
-	h.can -= g
+	h.can -= g * zG
 	son_yara = 0
 	sarsinti = 0.22
 	cal("darbe%d" % (randi() % 2), 0, 0, 3)
@@ -828,6 +938,7 @@ func _process(ham_dt: float) -> void:
 		ordu.ciz(cam.position, kmt.y if kmt.acik else cy, dt)
 	dunya.adim(dt, h)
 	canlar.queue_redraw()
+	fare_adim()
 	olc(ham_dt)
 
 
@@ -1019,7 +1130,7 @@ func kamera(dt: float) -> void:
 	alcak = lerpf(alcak, 1.0 if surun else 0.0, 1 - exp(-dt * 2.5))
 	var ic_ := 1.0 if dunya.harita == "magara" else 0.0
 	var bas := Vector3(h.x, dunya.yer(h.x, h.z) + 1.5 - alcak * 0.75 + uzak * 0.95 + yak * 0.12, h.z) + sag * lerpf(0.55, 0.72, yak)
-	var p: Vector3 = bas - f * lerpf(cd + uzak * 2.0 - alcak * 0.9 - ic_ * 1.5, 2.3 + uzak * 1.4, yak)
+	var p: Vector3 = bas - f * lerpf((cd + uzak * 2.0 - alcak * 0.9) * lerpf(yakin, minf(yakin, 1.0), ic_) - ic_ * 1.5, 2.3 + uzak * 1.4, yak)
 	p.y = maxf(p.y, dunya.yer(p.x, p.z) + 0.35)
 	if ic_ > 0:
 		var g := Vector2(p.x, p.z).limit_length(6.6)
