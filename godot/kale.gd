@@ -42,7 +42,7 @@ func kur(s: int) -> void:
 	al = null
 	d3 = hk.d3
 	d3.yukle()
-	deneme = d3.D.g < 5
+	deneme = d3.D.g != 5
 	var p: Vector2 = {30: Vector2(0, -34), 31: Vector2(0, -20), 32: Vector2(-46, 57), 33: Vector2(0, 24), 34: Vector2(0, 53)}[s]
 	ana.harita("ulukaya")
 	ana.dunya.ortam({30: "safak", 31: "gun", 32: "kuru", 33: "aksam", 34: "aksam"}[s])
@@ -67,6 +67,8 @@ func ordu_kur(p: Vector2) -> void:
 	d3.yoldas(p.x, p.y - 3, true)
 	var n: Dictionary = {mizrak = 8, kilic = 6, okcu = 6} if deneme else d3.D.er
 	for t in n:
+		if t == "atli":
+			continue
 		for i in n[t]:
 			d3.er_ekle(t, p.x + (i % 5 - 2) * 1.4 + {mizrak = 6, kilic = -6, okcu = 0}[t], p.y - 6 - i / 5 * 1.5)
 

@@ -11,13 +11,13 @@ with sync_playwright() as p:
         g.goto('http://127.0.0.1:8124/index.html');g.wait_for_function("document.getElementById('y').style.display=='none'",timeout=120000);g.wait_for_timeout(7000);return g
     # bilgisayar: 3. bölüm, tıkla, Q, tekerlek
     g=ac(viewport={'width':700,'height':360});g.screenshot(path='w0.png')
-    g.mouse.click(494,236);g.wait_for_timeout(24000);g.mouse.click(350,200);g.wait_for_timeout(1500);g.keyboard.press('q');g.wait_for_timeout(1500)
+    g.mouse.click(500,236);g.wait_for_timeout(24000);g.mouse.click(350,200);g.wait_for_timeout(1500);g.keyboard.press('q');g.wait_for_timeout(1500)
     for i in range(4):g.mouse.wheel(0,120);g.wait_for_timeout(300)
     g.wait_for_timeout(2500);g.screenshot(path='w1.png');print('kilit',g.evaluate('!!document.pointerLockElement'));g.context.close()
     # telefon: iki parmak
     g=ac(viewport={'width':360,'height':700},has_touch=True,is_mobile=True);c=g.context.new_cdp_session(g);L=lambda x,y:(360-y,x)
     T=lambda t,l:c.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[dict(zip('xy',L(*q)),id=i) for i,q in enumerate(l)]})
-    T('touchStart',[(494,236)]);g.wait_for_timeout(600);T('touchEnd',[]);g.wait_for_timeout(24000)
+    T('touchStart',[(500,236)]);g.wait_for_timeout(600);T('touchEnd',[]);g.wait_for_timeout(24000)
     T('touchStart',[(250,150),(450,150)]);g.wait_for_timeout(900)
     for d in(30,60,85):T('touchMove',[(250+d,150),(450-d,150)]);g.wait_for_timeout(700)
     T('touchEnd',[]);g.wait_for_timeout(2500);g.screenshot(path='w2.png');b.close()

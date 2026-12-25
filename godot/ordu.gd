@@ -160,7 +160,7 @@ func _ready() -> void:
 		q.shader = load("res://%s.gdshader" % s)
 		q.set_shader_parameter("hareket", tx)
 		m.append(q)
-	for t in TUR + ["tilbe", "borucu", "nine", "demir", "yamac", "elcin", "kanca", "alagun", "bey", "togrul", "han", "koylu", "koyluM", "koyluK"]:
+	for t in TUR + ["tilbe", "borucu", "nine", "demir", "yamac", "elcin", "kanca", "alagun", "aybike", "bey", "togrul", "han", "koylu", "koyluM", "koyluK"]:
 		kume[t] = []
 		for L in 3:
 			kume[t].append(kur_kume(load("res://model/%s%d.res" % [t, L if ResourceLoader.exists("res://model/%s%d.res" % [t, L]) else 1]), m, EN, L < 2))

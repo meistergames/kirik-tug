@@ -54,7 +54,7 @@ func dugmeler() -> Array:
 	if ana.hik.acik:
 		if not ana.hik.emirli:
 			return []
-		if ana.hik.as_ < 20 or ana.hik.as_ in [32, 41, 42, 43] or not acik and ana.hik.d3.er_say() < 8:
+		if ana.hik.as_ < 20 or ana.hik.as_ in [32, 41, 42, 43, 50] or not acik and ana.hik.d3.er_say() < 8:
 			l.pop_back()
 		if ana.hik.as_ == 20 and not acik:
 			l.append(["Harita", 58])
@@ -72,7 +72,7 @@ func kartlar() -> Array:
 	if not acik:
 		return r
 	var l := kendi()
-	var g := 96.0
+	var g := minf(96.0, (ana.kok.size.x - 82) / maxf(1, l.size()) - 6)
 	var sx: float = ana.kok.size.x / 2 - (l.size() * (g + 6) + 62) / 2
 	r.append([Rect2(sx, ana.kok.size.y - 50, 56, 40), null])
 	sx += 62

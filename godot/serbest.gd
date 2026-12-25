@@ -14,11 +14,11 @@ const ERM := Vector2(5.5, -21)
 const DEM := Vector2(-5.6, -17.5)
 const TUG := Vector2(0, -1.2)
 const KUZ := Vector2(-4, 104)
-const RUT := [[0, "Kaçak", 3], [40, "Çete reisi", 10], [120, "Bey", 20], [200, "Komutan", 30], [300, "Aldağ Beyi", 40]]
-const TUR := ["kilic", "mizrak", "okcu"]
-const ERAD := {kilic = "Kılıçlı", mizrak = "Mızraklı", okcu = "Okçu"}
-const ERT := {kilic = "kilicli", mizrak = "mizrakli", okcu = "okcu"}
-const FIYAT := {mizrak = 15, kilic = 20, okcu = 20}
+const RUT := [[0, "Kaçak", 3], [40, "Çete reisi", 10], [120, "Bey", 20], [200, "Komutan", 30], [300, "Aldağ Beyi", 40], [450, "Büyük Bey", 50]]
+const TUR := ["kilic", "mizrak", "okcu", "atli"]
+const ERAD := {kilic = "Kılıçlı", mizrak = "Mızraklı", okcu = "Okçu", atli = "Atlı"}
+const ERT := {kilic = "kilicli", mizrak = "mizrakli", okcu = "okcu", atli = "kilicli"}
+const FIYAT := {mizrak = 15, kilic = 20, okcu = 20, atli = 35}
 const GUN := 300.0
 const EVRE := ["gun", "gun", "aksam", "kuru", "kuru", "safak"]
 
@@ -45,7 +45,19 @@ var sandik := []
 func yeni() -> Dictionary:
 	var s = hk.al("serbest")
 	return {nam = 12 if s == 1 else 5, altin = 45 if s == 0 else 25, er = {mizrak = 3 if hk.al("halk", 0) == 1 else 0, kilic = 0, okcu = 0},
-		kamp = [0, 0, 0], al = [0, 0, 0], ol = [[], [], []], haz = [0, 0, 0], soy = [0, 0, 0], kilic = 0, yay = 0, zirh = 0, g = 0, t = 25.0, gun = 1, isr = null, dus = 0}
+		kamp = [0, 0, 0], al = [0, 0, 0], ol = [[], [], []], haz = [0, 0, 0], soy = [0, 0, 0], kilic = 0, yay = 0, zirh = 0, g = 0, t = 25.0, gun = 1, isr = null, dus = 0,
+		koy = [0, 0, 0], ver = 1, sad = 55, div = 0, ayb = 0}
+
+
+func bol() -> String:  # menüden denenen 6. bölümün kaydı asıl kayıttan ayrıdır
+	return hk.al("bol", "dunya")
+
+
+func deneme_kur() -> void:
+	hk.yaz({bol = "deneme"})
+	var y := yeni()
+	y.merge({g = 7, nam = 320, altin = 260, er = {mizrak = 9, kilic = 8, okcu = 7, atli = 0}, kamp = [1, 1, 1], al = [1, 1, 1], haz = [1, 1, 1], soy = [1, 1, 1], kilic = 2, yay = 2, zirh = 2, kale = 1}, true)
+	hk.cfg.set_value("deneme", "D", y)
 
 
 func kaydet() -> void:
@@ -53,7 +65,7 @@ func kaydet() -> void:
 		return
 	for t in TUR:
 		D.er[t] = say(t)
-	hk.cfg.set_value("dunya", "D", D)
+	hk.cfg.set_value(bol(), "D", D)
 	hk.cfg.save(hk.KAYIT)
 
 
@@ -62,7 +74,7 @@ func say(t: String) -> int:
 
 
 func er_say() -> int:
-	return say("kilic") + say("mizrak") + say("okcu")
+	return say("kilic") + say("mizrak") + say("okcu") + say("atli")
 
 
 func rutbe() -> Array:
@@ -75,11 +87,13 @@ func rutbe() -> Array:
 
 func yukle() -> void:
 	er = {}
-	D = hk.cfg.get_value("dunya", "D", {}) if hk.cfg.has_section_key("dunya", "D") else {}
+	D = hk.cfg.get_value(bol(), "D", {}) if hk.cfg.has_section_key(bol(), "D") else {}
 	var y := yeni()
 	for k in y:
 		if not D.has(k):
 			D[k] = y[k]
+	if not D.er.has("atli"):
+		D.er.atli = 0
 
 
 func yoldas(x: float, z: float, demir := false) -> void:
@@ -96,6 +110,11 @@ func yoldas(x: float, z: float, demir := false) -> void:
 
 func kur() -> void:
 	yukle()
+	hk.k6.d3 = self
+	var yp := Vector2(0.5, -12)
+	if D.has("yer"):
+		yp = Vector2(D.yer[0], D.yer[1])
+		D.erase("yer")
 	er = {}
 	kamp_u = [[], [], []]
 	cete = []
@@ -108,8 +127,9 @@ func kur() -> void:
 	mt = 0.0
 	binek = false
 	yakin = 0
+	ana.hal = hk.k6.hal()
 	ana.harita("aldag")
-	ana.hazirla(0.5, -12, 0.0)
+	ana.hazirla(yp.x, yp.y, 0.0)
 	ana.ordu.hik = true
 	ana.silah = "kilic"
 	ana.yay_var = true
@@ -118,8 +138,8 @@ func kur() -> void:
 	ana.okum = 20
 	hk.at_izin = true
 	ana.ordu.at_var = true
-	ana.ordu.ax = -2.6
-	ana.ordu.az = -9.0
+	ana.ordu.ax = yp.x - 3.1
+	ana.ordu.az = yp.y + 3.0
 	ana.ordu.aa = 0.4
 	guc()
 	hk.emirli = true
@@ -129,8 +149,7 @@ func kur() -> void:
 	hk.esya_koy("e_ors", DEM.x - 1.2, DEM.y - 0.2, 0, Basis(Vector3.UP, 0.5))
 	# köylüler
 	nine = kisi("nine", NINE, -2.6, "Idle_Loop")
-	if D.g >= 7:
-		kisi("bey", NINE + Vector2(1.7, 0.5), -2.9, "Idle_Talking_Loop")
+	hk.k6.kur_dunya()
 	kisi("demir", DEM, 1.4, "Idle_Loop").boy = 1.16
 	kisi("kilicli", ERM, -2.2, "Idle_Shield_Loop")
 	kisi("koylu", Vector2(-5, 6.5), 1.9, "Idle_Talking_Loop")
@@ -139,10 +158,10 @@ func kur() -> void:
 	for i in 5:
 		kisi("koyluM", ERM + Vector2(-2.6 + i * 1.25, -5.0), 0.1, "Idle_Loop")
 	# yoldaşlar ve askerler
-	yoldas(0, -15)
+	yoldas(yp.x, yp.y - 3)
 	for t in TUR:
 		for i in D.er[t]:
-			er_ekle(t, (i % 5 - 2) * 1.4, -18.5 - i / 5 * 1.5)
+			er_ekle(t, yp.x + (i % 5 - 2) * 1.4, yp.y - 6.5 - i / 5 * 1.5)
 	for i in 3:
 		kamp_kur(i)
 		if D.al[i] == 0:
@@ -155,7 +174,7 @@ func kur() -> void:
 		hk.sonra(0.8, func(): hk.soyle("Artık yol da benim, karar da.", 4))
 	else:
 		hk.perde_ac("", 0.3)
-		hk.sonra(0.4, func(): hk.soyle("Köylüler seni meydanda buldu. Kayıpların var." if D.dus else "Kavakaltı. %s, %d nam." % [rutbe()[1], D.nam], 3.5))
+		hk.sonra(0.4, func(): hk.soyle("Köylüler seni meydanda buldu. Kayıpların var." if D.dus else "%s, %d nam." % [rutbe()[1], D.nam], 3.5))
 	D.dus = 0
 	kaydet()
 
@@ -177,13 +196,15 @@ func guc() -> void:
 func er_ekle(t: String, x: float, z: float):
 	if not er.has(t) or not (er[t] in ana.ordu.bl):
 		var b = ana.ordu.grup(0, x, z)
-		b.tip = {kilic = 0, mizrak = 1, okcu = 2}[t]
-		b.ofs = {kilic = Vector2(4.6, -3.2), mizrak = Vector2(-4.6, -3.2), okcu = Vector2(0, -7.6)}[t]
+		b.tip = {kilic = 0, mizrak = 1, okcu = 2, atli = 3}[t]
+		b.ofs = {kilic = Vector2(4.6, -3.2), mizrak = Vector2(-4.6, -3.2), okcu = Vector2(0, -7.6), atli = Vector2(0, -12.5)}[t]
 		b.binek = binek
 		er[t] = b
 		ana.ordu.emir(b, "izle")
-	var u = ana.ordu.ekle(er[t], ERT[t], er[t].tip, x, z, {can = 7.5 if t == "okcu" else 10.0})
-	if binek:
+	var u = ana.ordu.ekle(er[t], ERT[t], er[t].tip, x, z, {can = {okcu = 7.5, atli = 14.0}.get(t, 10.0) * (1.25 if D.koy[1] else 1.0)})
+	if t == "atli":
+		u.kl = "At_Loop"
+	elif binek:
 		ana.ordu.bindir(u, true)
 	return u
 
@@ -381,18 +402,19 @@ func nine_kon() -> void:
 func er_meydani(m := "") -> void:
 	var y: int = rutbe()[2]
 	var al := func(t: String) -> Array:
-		return ["%s (%d altın)" % [ERAD[t], FIYAT[t]], func():
+		var f: int = FIYAT[t] / 2 if t == "okcu" and D.koy[2] else FIYAT[t]
+		return ["%s (%d altın)" % [ERAD[t], f], func():
 			if er_say() >= y:
 				er_meydani("Namın bundan fazlasını toplamaya yetmiyor. ")
-			elif D.altin < FIYAT[t]:
+			elif D.altin < f:
 				er_meydani("Altının yetmiyor. ")
 			else:
-				D.altin -= FIYAT[t]
+				D.altin -= f
 				er_ekle(t, ERM.x - 3 + randf() * 2, ERM.y - 1 - randf() * 2)
 				kaydet()
 				ana.cal("celik0", 0, 0, -4)
 				er_meydani()]
-	hk.konus([["Er meydanı", m + "%d/%d askerin, %d altının var. Her asker sabahları 1 altın yer." % [er_say(), y, D.altin]]], [al.call("mizrak"), al.call("kilic"), al.call("okcu"), ["Tamam", komuta_ip]])
+	hk.konus([["Er meydanı", m + "%d/%d askerin, %d altının var. Her asker sabahları 1 altın yer." % [er_say(), y, D.altin]]], [al.call("mizrak"), al.call("kilic"), al.call("okcu")] + ([al.call("atli")] if D.koy[0] else []) + [["Tamam", komuta_ip]])
 
 
 func demirci(m := "Ocak sıcak. Ne yapalım?") -> void:
@@ -458,10 +480,13 @@ func simdiki() -> Array:
 		return ["Kızılova seferi için asker topla (%d/12)" % er_say(), ERM]
 	if D.g < 7:
 		return ["Ulukaya’ya yürü: kuzey yolu" if D.g == 5 else "Kızılova seferine çık: kuzey yolu", KUZ]
-	return ["Bahara hazırlan. Han’ın ordusu 6. bölümde", null]
+	return hk.k6.gorev()
 
 
 func etkiler(p: Vector2) -> Array:  # yakındaki etkileşim
+	var be: Array = hk.k6.etki(p)
+	if be.size():
+		return be
 	for q in [[NINE, "Konuş", nine_kon], [ERM, "Asker tut", er_meydani], [DEM, "Demirci", demirci]]:
 		if p.distance_to(q[0]) < 2.6:
 			return q
@@ -496,6 +521,7 @@ func sabah_ol() -> void:
 	D.gun += 1
 	if D.has("kale"):
 		D.altin += 15
+	hk.k6.sabah()
 	var n := er_say()
 	if n == 0:
 		kaydet()
@@ -515,14 +541,25 @@ func sabah_ol() -> void:
 
 
 func yenil() -> void:
+	if hk.k6.kurulus:
+		D.altin += hk.k6.UCRET[hk.k6.kurulus.i]
 	kaydet()
 	D.altin = int(D.altin * 0.7)
 	for t in TUR:
 		D.er[t] = D.er[t] / 2
 	D.dus = 1
 	D.t = GUN * 0.9
-	hk.cfg.set_value("dunya", "D", D)
+	hk.cfg.set_value(bol(), "D", D)
 	hk.cfg.save(hk.KAYIT)
+
+
+func birlik_bin(v: bool) -> void:
+	binek = v
+	for b in ana.ordu.bl:
+		if b.tak == 0 and b.tip != 3 and b.u.size() and b.u[0].sabit == "":
+			b.binek = v
+			for u in b.u:
+				ana.ordu.bindir(u, v)
 
 
 # ---------- her kare ----------
@@ -533,11 +570,13 @@ func adim(dt: float) -> void:
 	if ana.atli != binek:
 		binek = ana.atli
 		hk.ip_bit("dat")
-		for b in ana.ordu.bl:
-			if b.tak == 0 and b.u.size() and b.u[0].sabit == "":
-				b.binek = binek
-				for u in b.u:
-					ana.ordu.bindir(u, binek)
+		birlik_bin(binek)
+	if hk.k6.duello:
+		hk.gorev = "Aybike Hatun’u yen"
+		hk.hed = hk.k6.ayb
+		hk.etk = null
+		hk.k6.adim_dunya(dt)
+		return
 	yakin = 0
 	var son = null
 	for u in ana.ordu.l:
@@ -595,12 +634,15 @@ func adim(dt: float) -> void:
 		for b in ana.ordu.bl:
 			if b.tak == 0:
 				b.yor = maxf(0, b.yor - dt * 10)
+	hk.k6.adim_dunya(dt)
+	if hk.don:
+		return
 	# çeteler, gönüllüler, gün
 	ct -= dt
 	if ct < 0:
 		ct = 28
 		cete = cete.filter(func(l): return canli(l).size() > 0)
-		if D.g > 0 and cete.size() < 2:
+		if D.g > 0 and cete.size() < 2 and not hk.k6.kurulus:
 			cete_cik()
 		ana.ordu.bl = ana.ordu.bl.filter(func(b): return b.sag > 0 or b in er.values() or b == ek)
 		kaydet()
@@ -673,6 +715,12 @@ func harita() -> void:
 		m += "\n\n[color=#e0b060]Ulukaya için hazırlık[/color]"
 		for q in hazirlik():
 			m += "\n%s %s" % ["✓" if q[1] else "–", q[0]]
+	if D.g in [8, 9]:
+		m += "\nHalk %d · Vergi %s" % [D.sad, hk.k6.VERGI[D.ver]]
+	if D.g == 8:
+		m += "\n\n[color=#e0b060]Bahara kadar[/color]"
+		for q in hk.k6.liste():
+			m += "\n%s %s" % ["✓" if q[1] else "–", q[0]]
 	m += "\n\nBir yere dokun, yolunu işaretleyeyim."
 	y.text = m
 	panel.add_child(y)
@@ -700,11 +748,13 @@ func noktalar() -> Array:
 		l.append([KUZ, 6.0, Color("#2f6fa8") if D.g > 5 else Color("#a02828"), "Ulukaya"])
 	for i in 3:
 		if i < 2 or D.g >= 3:
-			l.append([KAMP[i].p, 5.0, Color("#7a6a58") if D.kamp[i] else Color("#b3202a"), KAMP[i].kisa + (" ✓" if D.kamp[i] else "")])
+			l.append([KAMP[i].p, 5.0, Color("#7a6a58") if D.kamp[i] else Color("#b3202a"), KAMP[i].kisa + (" köyü" if D.koy[i] else (" ✓" if D.kamp[i] else ""))])
 		if D.haz[i]:
 			l.append([HAZ[i].p, 3.0, Color("#7a6a58"), "✓"])
 		elif D.soy[i]:
 			l.append([HAZ[i].p + Vector2(5, -4), -12.0, Color("#9a6a10"), "Hazine?"])
+	if D.g >= 8 and D.ayb == 0:
+		l.append([hk.k6.AYB, 5.0, Color("#2f6a4a"), "Aybike Hatun"])
 	for g in gonul:
 		l.append([g.p, 3.5, Color("#2f6fa8"), "Gönüllü"])
 	return l

@@ -15,6 +15,7 @@ var hik: Node
 var yay_var := true
 var tug := false
 var surun := false
+var hal := {}  # haritanın hâli: kurulan köyler, kış, bahar
 var kilik := 0  # 1 düşman kılığında, 2 tanındı
 var yag := AudioStreamPlayer.new()
 var cam := Camera3D.new()
@@ -114,12 +115,13 @@ func _ready() -> void:
 
 
 func harita(ad: String) -> void:
-	if dunya and dunya.harita == ad:
+	if dunya and dunya.harita == ad and dunya.hal == hal:
 		return
 	if dunya:
 		dunya.queue_free()
 	dunya = DUNYA.new()
 	dunya.harita = ad
+	dunya.hal = hal
 	add_child(dunya)
 
 
@@ -434,7 +436,7 @@ func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPad
 			hik.kara("", func(): hik.basla(n), 0.3), Color("#b3202a")))
 	var bt: int = hik.al("bitti", 0)
 	if n <= 1:
-		var ad: Array = [["Hikâyeye başla", 1], ["2. bölüm: Aldağ Düşmedi", 10], ["3. bölüm: Serbest Aldağ", 20], ["4. bölüm: Ulukaya Kalesi", 30], ["5. bölüm: Kızılova Yolu", 40]][mini(bt, 4)]
+		var ad: Array = [["Hikâyeye başla", 1], ["2. bölüm: Aldağ Düşmedi", 10], ["3. bölüm: Serbest Aldağ", 20], ["4. bölüm: Ulukaya Kalesi", 30], ["5. bölüm: Kızılova Yolu", 40], ["6. bölüm: Kar Eriyene Kadar", 20]][mini(bt, 5)]
 		v.add_child(dugme(ad[0], func():
 			kart_kapat()
 			hik.kara("", func(): hik.basla(ad[1]), 0.0), Color("#b3202a")))
@@ -443,10 +445,17 @@ func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPad
 	var bl := yazi("Bölüm", 14)
 	bl.modulate.a = 0.7
 	br.add_child(bl)
-	for q in [["1", 1], ["2", 10], ["3", 20], ["4", 30], ["5", 40]]:
+	for q in [["1", 1], ["2", 10], ["3", 20], ["4", 30], ["5", 40], ["6", 50]]:
 		var dg := dugme(q[0], func():
 			kart_kapat()
-			hik.kara("", func(): hik.basla(q[1]), 0.0))
+			hik.yaz({bol = "dunya"})
+			var s0: int = q[1]
+			if s0 == 50:  # kıştan başlar; sırası gelmemişse deneme kaydıyla
+				s0 = 20
+				hik.d3.yukle()
+				if not hik.d3.D.g in [7, 8, 9]:
+					hik.d3.deneme_kur()
+			hik.kara("", func(): hik.basla(s0), 0.0))
 		dg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		br.add_child(dg)
 	v.add_child(br)

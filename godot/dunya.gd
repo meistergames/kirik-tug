@@ -7,6 +7,9 @@ var env := Environment.new()
 var gokm := ShaderMaterial.new()
 var gece := false
 var harita := "kavakalti"
+var hal := {}
+var kar: CPUParticles3D
+var kar_me := {}
 var izg := PackedFloat32Array()  # büyük haritada yükseklik ızgarası (1 m)
 var kutular: Array = []  # duvarlar: [x0, x1, z0, z1, yükseklik]
 var kapi: Node3D
@@ -180,6 +183,8 @@ func _ready() -> void:
 	yagmur_kur()
 	if harita != "magara":
 		daglar()
+	if hal.get("kis", false):
+		kar_kur()
 	isik(false)
 
 
@@ -382,6 +387,15 @@ func zemin() -> void:
 	var o1 := Color("#434a34" if md else "#50563a").srgb_to_linear()
 	var o2 := Color("#5f5b42" if md else "#77704c").srgb_to_linear()
 	var to := Color("#4f3d31" if md else ("#5a4a40" if harita == "magara" else "#7a5a42")).srgb_to_linear()
+	var kis: bool = hal.get("kis", false)
+	if kis:
+		o1 = Color("#858d9a").srgb_to_linear()
+		o2 = Color("#99a1ad").srgb_to_linear()
+		to = Color("#6c6462").srgb_to_linear()
+	elif hal.get("bahar", false):
+		o1 = Color("#4f6636").srgb_to_linear()
+		o2 = Color("#7c8a44").srgb_to_linear()
+		to = Color("#6e5640").srgb_to_linear()
 	var kz := harita == "kizilova"
 	if kz:
 		o1 = Color("#7d5236").srgb_to_linear()
@@ -611,6 +625,9 @@ func meydan() -> void:
 		koy(["DeadTree_1", "DeadTree_3", "DeadTree_5"][int(a[3]) % 3], a[0], yer(a[0], a[1]) - 0.1, a[1], a[3], a[2])
 	serp(["Grass_Common_Short", "Grass_Common_Tall", "Grass_Common_Short"], 900, func(q): return yol(q.x, q.y) < 0.35 and q.length() < 100, 0.28, 0.55)
 	serp(["Fern_1", "Bush_Common"], 90, func(q): return bos.call(q) and q.x < -20, 0.35, 0.8)
+	if hal.get("bahar", false):
+		serp(["Flower_3_Group"], 380, func(q): return q.length() < 95 and yol(q.x, q.y) < 0.75, 0.2, 0.45)
+		serp(["Grass_Common_Short", "Grass_Common_Tall"], 1300, func(q): return absf(q.x) < 45 and q.y > -70 and q.y < 40, 0.28, 0.5)
 	serp(["Rock_Medium_1", "Rock_Medium_2"], 46, func(q): return bos.call(q), 0.3, 1.3)
 	koy("Prop_Wagon", -7, yer(-7, 13) + 0.7, 13, 0.5, 1.0, Transform3D(Basis(Vector3(0, 0, 1), 0.0), Vector3.ZERO))
 	for q in [[-5.4, 14.6, 0.4], [-5.0, 15.7, 1.2], [-8.6, 15.4, 2.0]]:
@@ -687,7 +704,9 @@ func aldag() -> void:
 	serp(["Pine_3", "Pine_1"], 70, func(q): return q.length() > 104 and absf(q.x + 4) > 6, 1.2, 1.9)
 	serp(["Bush_Common", "Fern_1", "Bush_Common"], 130, func(q): return acik.call(q, 2.5), 0.4, 0.95)
 	serp(["Rock_Medium_1", "Rock_Medium_2"], 70, func(q): return acik.call(q, 3.0), 0.3, 1.5)
-	serp(["Grass_Common_Short", "Grass_Common_Tall", "Grass_Common_Short"], 2300, func(q): return yol(q.x, q.y) < 0.3 and DERE_D(q) > 1.5 and q.length() > 16 and q.length() < 104, 0.28, 0.55)
+	serp(["Grass_Common_Short", "Grass_Common_Tall", "Grass_Common_Short"], 500 if hal.get("kis", false) else 2300, func(q): return yol(q.x, q.y) < 0.3 and DERE_D(q) > 1.5 and q.length() > 16 and q.length() < 104, 0.28, 0.55)
+	if hal.get("bahar", false):
+		serp(["Flower_3_Group"], 420, func(q): return yol(q.x, q.y) < 0.2 and DERE_D(q) > 2 and q.length() > 16 and q.length() < 100, 0.2, 0.45)
 	# derenin kıyı taşları
 	for i in 70:
 		var t := zar.randf() * (DERE.size() - 1.001)
@@ -696,7 +715,17 @@ func aldag() -> void:
 		p += Vector2(sin(a), cos(a)) * zar.randf_range(1.6, 3.2)
 		koy(["Rock_Medium_1", "Rock_Medium_2"][i % 2], p.x, yer(p.x, p.y) - 0.1, p.y, a, zar.randf_range(0.12, 0.4))
 	# kamplar: çadır, sandık, bayrak
-	for q in [[-50, 28, 3], [52, -22, 3], [-66, -78, 5]]:
+	var ku: Array = hal.get("koy", [0, 0, 0])
+	for k in 3:
+		var q: Array = [[-50, 28, 3], [52, -22, 3], [-66, -78, 5]][k]
+		if ku[k]:
+			for i in 3:
+				var a: float = [[0.5, 2.7, 4.6], [0.3, 1.9, 3.4], [2.3, 3.7, 5.3]][k][i]
+				ev(q[0] + sin(a) * 11.5, q[1] + cos(a) * 11.5, a + PI, 1 + (i + k) % 2, i != 1)
+			for i in 4:
+				koy("Prop_WoodenFence_Single", q[0] - 6.4 + i * 2, yer(q[0] - 6.4 + i * 2, q[1] - 5.6), q[1] - 5.6, 0)
+			koy("Prop_Wagon", q[0] + 5.5, yer(q[0] + 5.5, q[1] - 1) + 0.7, q[1] - 1, 1.1)
+			continue
 		for i in q[2]:
 			var a: float = 0.5 + float(i) / q[2] * TAU
 			duz("e_cadir", Vector2(q[0] + sin(a) * 8.4, q[1] + cos(a) * 8.4), a + PI)
@@ -709,6 +738,52 @@ func aldag() -> void:
 			var a := i / 7.0 * TAU + 0.2
 			duz("e_tas", Vector2(q[0] + sin(a) * 3.6, q[1] + cos(a) * 3.6), a, 0.75 + (i * 5 % 4) * 0.13)
 	su()
+
+
+# ---------- kış ----------
+func karli(me: Mesh) -> Mesh:  # aynı parça, üstü karlı
+	if kar_me.has(me):
+		return kar_me[me]
+	var y: Mesh = me.duplicate()
+	for i in y.get_surface_count():
+		var b := me.surface_get_material(i) as BaseMaterial3D
+		if b == null or b.resource_name == "MI_WindowGlass":
+			continue
+		var m := ShaderMaterial.new()
+		m.shader = load("res://kar.gdshader")
+		m.set_shader_parameter("doku", b.albedo_texture)
+		m.set_shader_parameter("renk", b.albedo_color)
+		m.set_shader_parameter("esik", 0.45 if b.transparency else 0.0)
+		m.set_shader_parameter("bol", 0.55 if b.resource_name.begins_with("Grass") else 1.0)
+		y.surface_set_material(i, m)
+	kar_me[me] = y
+	return y
+
+
+func kar_kur() -> void:
+	kar = CPUParticles3D.new()
+	kar.amount = 260
+	kar.lifetime = 6.0
+	kar.preprocess = 6.0
+	kar.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	kar.emission_box_extents = Vector3(15, 0.5, 15)
+	kar.direction = Vector3.DOWN
+	kar.spread = 20
+	kar.initial_velocity_min = 1.0
+	kar.initial_velocity_max = 1.7
+	kar.gravity = Vector3(0.12, -0.1, 0.06)
+	kar.scale_amount_min = 0.5
+	kar.scale_amount_max = 1.3
+	var q := QuadMesh.new()
+	q.size = Vector2(0.045, 0.045)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.albedo_color = Color(0.95, 0.97, 1.0)
+	q.material = m
+	kar.mesh = q
+	kar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(kar)
 
 
 # ---------- Kızılova ----------
@@ -1194,7 +1269,7 @@ func yerlestir() -> void:
 			for q in P[n]:
 				var mm := MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.mesh = q[0]
+				mm.mesh = karli(q[0]) if hal.get("kis", false) else q[0]
 				mm.instance_count = bol[k].size()
 				var o := Vector3(k.x * 40 + 20, 0, k.y * 40 + 20)
 				for i in bol[k].size():
@@ -1240,6 +1315,8 @@ func carp(h: RefCounted) -> void:
 
 func adim(dt: float, _h: RefCounted) -> void:
 	t += dt
+	if kar:
+		kar.position = Vector3(_h.x, yer(_h.x, _h.z) + 8, _h.z) + Vector3(sin(get_parent().cy), 0, cos(get_parent().cy)) * 5
 	ates.light_energy = taban * (1 + 0.14 * sin(t * 13) + 0.1 * sin(t * 23))
 	sim_t -= dt
 	if sim_t < 0:
