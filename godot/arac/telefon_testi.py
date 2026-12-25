@@ -15,8 +15,10 @@ with sync_playwright() as p:
         c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]});g.wait_for_timeout(t);c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});g.wait_for_timeout(1500)
     dok(390-295,380,900);g.wait_for_timeout(5000);g.screenshot(path='w1.png')
     L=lambda x,y:(390-y,x)  # yatay -> dik ekran
-    x,y=L(760-150,390-140);dok(x,y,700);g.wait_for_timeout(1500)
-    x,y=L(760-84,390-80);c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]});g.wait_for_timeout(7000);g.screenshot(path='w1.png')
-    c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});g.wait_for_timeout(2500);x,y=L(380,390-34);dok(x,y,700);g.wait_for_timeout(4000);g.screenshot(path='w2.png');b.close()
+    x,y=L(760-46,27);dok(x,y,120);g.wait_for_timeout(2500);g.screenshot(path='w1.png')
+    x,y=L(300,365);dok(x,y,120)  # bir birlik kartı
+    x,y=L(420,170);dok(x,y,120);g.wait_for_timeout(500)
+    a,b_=L(600,200);c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':a,'y':b_,'id':1}]});g.wait_for_timeout(700);a2,b2=L(500,190);c.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':a2,'y':b2,'id':1}]});g.wait_for_timeout(700);c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    g.wait_for_timeout(6000);g.screenshot(path='w2.png');b.close()
 import cv2,numpy as np
 cv2.imwrite('w.png',np.vstack([cv2.rotate(cv2.imread(f'w{i}.png'),cv2.ROTATE_90_COUNTERCLOCKWISE) for i in range(3)]))

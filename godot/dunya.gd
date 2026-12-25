@@ -83,6 +83,12 @@ func isik(g: bool) -> void:
 	taban = 5.0 if g else 2.0
 
 
+func uzak_bak(v: bool) -> void:  # komutan yukarıdan bakarken sis çekilir
+	env.fog_depth_begin = (14.0 if gece else 28.0) + (45.0 if v else 0.0)
+	env.fog_depth_end = (95.0 if gece else 150.0) + (90.0 if v else 0.0)
+	gunes.directional_shadow_max_distance = 85.0 if v else 34.0
+
+
 func zemin() -> void:
 	var n := 150
 	var V := PackedVector3Array()

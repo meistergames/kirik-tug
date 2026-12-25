@@ -4,10 +4,12 @@ extends Node3D
 
 const ORDU := preload("res://ordu.gd")
 const DUNYA := preload("res://dunya.gd")
+const KOMUTA := preload("res://komuta.gd")
 const YER := Vector2(0, -37)  # savaş alanının ortası
 
 var dunya: Node3D
 var ordu: Node3D
+var kmt: RefCounted
 var cam := Camera3D.new()
 var h: RefCounted  # kahraman
 var cy := 0.0
@@ -68,12 +70,14 @@ func _ready() -> void:
 	add_child(dunya)
 	ordu = ORDU.new()
 	ordu.ana = self
+	kmt = KOMUTA.new()
+	kmt.ana = self
 	add_child(ordu)
 	cam.fov = 50
 	cam.near = 0.1
 	cam.far = 420
 	add_child(cam)
-	for a in ["celik0", "celik1", "celik2", "darbe0", "darbe1", "savur", "yay", "nal"]:
+	for a in ["celik0", "celik1", "celik2", "darbe0", "darbe1", "savur", "yay", "nal", "boru"]:
 		ses[a] = load("res://ses/%s.wav" % a)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
@@ -250,7 +254,7 @@ func ciz_canlar() -> void:
 	canlar.draw_rect(Rect2(16, 16, 190, 12), Color(0, 0, 0, 0.5))
 	canlar.draw_rect(Rect2(18, 18, 186 * clampf(h.can / 100.0, 0, 1), 8), Color("#c23a3a"))
 	# iki ordunun kalan gücü
-	var o := kok.size.x / 2
+	var o := 342.0
 	var m: int = ordu.mavi
 	var k: int = ordu.kizil
 	canlar.draw_rect(Rect2(o - 122, 16, 244, 10), Color(0, 0, 0, 0.5))
@@ -262,6 +266,13 @@ func ciz_canlar() -> void:
 	canlar.draw_string_outline(f, Vector2(o, 44), "Kızılova %d" % k, HORIZONTAL_ALIGNMENT_RIGHT, 120, 14, 4, Color(0, 0, 0, 0.55))
 	canlar.draw_string(f, Vector2(o, 44), "Kızılova %d" % k, HORIZONTAL_ALIGNMENT_RIGHT, 120, 14)
 	if bitti:
+		return
+	kmt.ciz(canlar, f)
+	if duyuru_t > 0:
+		var a := minf(1, duyuru_t * 2)
+		canlar.draw_string_outline(f, Vector2(kok.size.x / 2 - 150, 92), duyuru, HORIZONTAL_ALIGNMENT_CENTER, 300, 17, 5, Color(0, 0, 0, 0.5 * a))
+		canlar.draw_string(f, Vector2(kok.size.x / 2 - 150, 92), duyuru, HORIZONTAL_ALIGNMENT_CENTER, 300, 17, Color(1, 0.9, 0.7, a))
+	if kmt.acik:
 		return
 	var koyu := Color(0.2, 0.14, 0.16, 0.7)
 	var dl := [[vur_yer(), 46.0, "Vur" if silah == "kilic" else ("Bırak" if geriyor else "Ger"), Color(0.68, 0.15, 0.17, 0.85)], [silah_yer(), 32.0, "Yay" if silah == "kilic" else "Kılıç", koyu]]
@@ -276,10 +287,6 @@ func ciz_canlar() -> void:
 		var r := lerpf(17, 6, clampf(ger, 0, 1))
 		canlar.draw_arc(c, r, 0, TAU, 28, Color(1, 1, 1, 0.85), 1.6, true)
 		canlar.draw_circle(c, 1.8, Color(1, 1, 1, 0.9))
-	if duyuru_t > 0:
-		var a := minf(1, duyuru_t * 2)
-		canlar.draw_string_outline(f, Vector2(o - 150, 84), duyuru, HORIZONTAL_ALIGNMENT_CENTER, 300, 17, 5, Color(0, 0, 0, 0.5 * a))
-		canlar.draw_string(f, Vector2(o - 150, 84), duyuru, HORIZONTAL_ALIGNMENT_CENTER, 300, 17, Color(1, 0.9, 0.7, a))
 	for d in dl:
 		canlar.draw_circle(d[0], d[1], d[3])
 		canlar.draw_arc(d[0], d[1], 0, TAU, 40, Color(1, 1, 1, 0.35), 2, true)
@@ -317,7 +324,7 @@ func kart_ac() -> VBoxContainer:
 func menu() -> void:
 	var v := kart_ac()
 	v.add_child(yazi("Kavakaltı önünde savaş", 28, true))
-	var a := yazi("Solda sürükle: yürü. Sağda sürükle: bak.\nKılıçta basılı tut: ağır vuruş. Yayda basılı tut, sürükle, bırak.\nAtın yanında: Bin. Düşman ölülerinden ok toplanır." if DisplayServer.is_touchscreen_available() else "WASD yürü, sol tuş vur, sağ tuş kalkan, boşluk sıyrıl.\nQ yay, basılı tut ve bırak. F ata bin.", 14)
+	var a := yazi("Solda sürükle: yürü. Sağda sürükle: bak.\nKılıçta basılı tut: ağır vuruş. Yayda basılı tut, sürükle, bırak.\nAtın yanında: Bin. Sağ üstte emirler ve Komuta." if DisplayServer.is_touchscreen_available() else "WASD yürü, sol tuş vur, sağ tuş kalkan, boşluk sıyrıl.\nQ yay, basılı tut ve bırak. F ata bin. 1 2 3 emir, C komuta.", 14)
 	a.modulate.a = 0.85
 	v.add_child(a)
 	var s := HBoxContainer.new()
@@ -349,6 +356,8 @@ func savas() -> void:
 	cy = 0
 	cp = 0.16
 	basla = true
+	kmt.acik = false
+	dunya.uzak_bak(false)
 	bitti = false
 	dusen = 0
 	gecen = 0
@@ -368,12 +377,16 @@ func savas() -> void:
 	kare.clear()
 	git = Vector2.ZERO
 	parmak.clear()
+	haber("Askerlerin emir bekliyor")
+	duyuru_t = 3.0
 
 
 func bitir(kazandi: bool) -> void:
 	if bitti:
 		return
 	bitti = true
+	if kmt.acik:
+		kmt.ac(false)
 	await get_tree().create_timer(2.2).timeout
 	var v := kart_ac()
 	var m := "Meydan Aldağ'ın" if kazandi else ("Yere düştün" if h.can <= 0 else "Meydan Kızılova'nın")
@@ -398,10 +411,21 @@ func bitir(kazandi: bool) -> void:
 func _input(e: InputEvent) -> void:
 	if not basla or bitti:
 		return
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_C, KEY_TAB: kmt.ac(not kmt.acik)
+			KEY_1: kmt.emir("saldir")
+			KEY_2: kmt.emir("tut")
+			KEY_3: kmt.emir("izle")
+	if kmt.acik:
+		kmt.giris(e)
+		return
 	if e is InputEventScreenTouch:
 		var p := ic(e.position)
 		if e.pressed:
-			if p.distance_to(vur_yer()) < 52:
+			if kmt.dugme_bas(p):
+				pass
+			elif p.distance_to(vur_yer()) < 52:
 				parmak[e.index] = {r = "v", b = p, s = p}
 				bas()
 			elif not atli and p.distance_to(kac_yer()) < 40:
@@ -438,7 +462,9 @@ func _input(e: InputEvent) -> void:
 			cy -= e.relative.x * 0.003 / kok.scale.x
 			cp = clampf(cp + e.relative.y * 0.003 / kok.scale.x, -0.2, 0.8)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
-			if e.pressed:
+			if e.pressed and kmt.dugme_bas(ic(e.position)):
+				pass
+			elif e.pressed:
 				bas()
 			else:
 				birak()
@@ -636,12 +662,12 @@ func _process(ham_dt: float) -> void:
 		var gz: float = h.z
 		kamera(dt)
 		binici()
-		ordu.ciz(cam.position, cy, dt)
+		ordu.ciz(cam.position, kmt.y if kmt.acik else cy, dt)
 		h.x = gx
 		h.z = gz
 	else:
 		kamera(dt)
-		ordu.ciz(cam.position, cy, dt)
+		ordu.ciz(cam.position, kmt.y if kmt.acik else cy, dt)
 	dunya.adim(dt, h)
 	canlar.queue_redraw()
 	olc(ham_dt)
@@ -656,6 +682,11 @@ func kahraman(dt: float) -> void:
 	var x := git.x + float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
 	var y := git.y + float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))
 	var l := minf(1, Vector2(x, y).length())
+	if kmt.acik:
+		x = 0
+		y = 0
+		l = 0
+		savun()
 	if bitti:
 		l = 0
 		geriyor = false
@@ -768,7 +799,38 @@ func binici() -> void:  # eyer nerede ise kahraman orada
 	h.z = ordu.az + cos(ordu.aa) * (e.y + 0.31)
 
 
+func savun() -> void:  # komuta ederken kahraman kendini korur
+	if vt > 0 or h.can <= 0:
+		return
+	var m := 3.4 if atli else 2.5
+	var g = null
+	for u in ordu.l:
+		if u.tak and u.olu == 0 and not u.kacti:
+			var d := Vector2(u.x - h.x, u.z - h.z).length()
+			if d < m:
+				m = d
+				g = u
+	if g == null:
+		return
+	if silah != "kilic":
+		silah = "kilic"
+	if not atli:
+		h.a = atan2(g.x - h.x, g.z - h.z)
+	vurus()
+	vt += 0.35
+
+
+func kamera_koy(p: Vector3, f: Vector3, sag: Vector3) -> void:
+	var ust := sag.cross(f).normalized()
+	# telefon dik tutulursa kamera yan yatar, oyun yine yatay görünür
+	cam.basis = Basis(ust, -sag, -f) if dik else Basis(sag, ust, -f)
+	cam.position = p
+
+
 func kamera(dt: float) -> void:
+	if kmt.acik:
+		kmt.kamera(dt)
+		return
 	sarsinti = maxf(0, sarsinti - dt)
 	var s := sin(cy)
 	var c := cos(cy)
@@ -782,11 +844,7 @@ func kamera(dt: float) -> void:
 	p.y = maxf(p.y, dunya.yer(p.x, p.z) + 0.35)
 	if sarsinti > 0:
 		p += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * sarsinti * 0.3
-	var ust := sag.cross(f).normalized()
-	var z := -f
-	# telefon dik tutulursa kamera yan yatar, oyun yine yatay görünür
-	cam.basis = Basis(ust, -sag, z) if dik else Basis(sag, ust, z)
-	cam.position = p
+	kamera_koy(p, f, sag)
 
 
 func olc(dt: float) -> void:

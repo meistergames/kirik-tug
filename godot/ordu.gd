@@ -31,6 +31,47 @@ class Er:
 	var alindi := false
 	var ezt := 0.0
 	var enc := 8.0
+	var b: Bolum = null
+	var i := 0
+	var atl := false
+	var kacti := false
+	var ak := "Idle_Loop"
+	var as_ := 0.0
+	var aes := 0.0
+	var amix := 1.0
+
+
+class Bolum:
+	var tak := 0
+	var tip := 0  # 0 kılıç, 1 mızrak, 2 okçu, 3 atlı
+	var u: Array = []
+	var n := 0
+	var sag := 0
+	var x := 0.0
+	var z := 0.0
+	var fa := 0.0
+	var hx := 0.0
+	var hz := 0.0
+	var emir := "tut"
+	var hed: Bolum = null
+	var kos := false
+	var yor := 0.0
+	var mor := 100.0
+	var kac := false
+	var bek := 0.0
+	var no := 0
+	var gider := false
+	var temas := 0.0
+	var diz := 0.0
+
+	func sutun() -> int:
+		return maxi(1, ceili(sqrt(sag * 2.2)))
+
+	func ara() -> float:
+		return 2.2 if tip == 3 else 1.35
+
+	func genis() -> float:
+		return sutun() * ara()
 
 
 class Ok:
@@ -43,7 +84,6 @@ class Ok:
 	var yerde := false
 
 const TUR := ["kilicli", "mizrakli", "okcu", "dusman", "dusmanM", "dusmanO"]
-const SIRA := [0, 1, 2, 0, 1]
 const YC := 9.8
 const EN := 110
 const ORTA_Z := -37.0
@@ -52,6 +92,9 @@ var ana: Node
 var KL := {}
 var h: Er
 var l: Array[Er] = []
+var bl: Array[Bolum] = []
+var kume_at: Array[MultiMesh] = []
+var halka: MultiMesh
 var mavi := 0
 var kizil := 0
 var kume := {}  # tür -> [uzaklık basamağı] -> MultiMesh
@@ -66,6 +109,7 @@ var AT := {}
 var EYER := []
 var oklar: Array[Ok] = []
 var zaman := 0.0
+var saran := 0
 # kahramanın atı
 var ax := 0.0
 var az := 0.0
@@ -99,12 +143,24 @@ func _ready() -> void:
 	am.set_shader_parameter("hareket", load("res://model/at_hareket.res"))
 	am.set_shader_parameter("doku", 0.0)
 	kume_a = kur_kume(load("res://model/at0.res"), [am], 1, true)
+	for L in 3:
+		kume_at.append(kur_kume(load("res://model/at%d.res" % maxi(L, 1)) if L < 2 else load("res://model/at2.res"), [am], 40, L < 2))
 	kume_ok = duz_kume(ok_modeli(), 140, StandardMaterial3D.new())
 	var im := StandardMaterial3D.new()
 	im.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	im.cull_mode = BaseMaterial3D.CULL_DISABLED
 	im.disable_fog = true
 	isaret = duz_kume(QuadMesh.new(), 330, im)
+	var hm := im.duplicate()
+	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var hi := Image.create(64, 64, true, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var d := Vector2(x - 31.5, y - 31.5).length() / 31.5
+			hi.set_pixel(x, y, Color(1, 1, 1, clampf(1 - absf(d - 0.84) * 9, 0, 1) + (0.12 if d < 0.84 else 0.0)))
+	hi.generate_mipmaps()
+	hm.albedo_texture = ImageTexture.create_from_image(hi)
+	halka = duz_kume(QuadMesh.new(), 70, hm)
 
 
 func duz_kume(me: Mesh, n: int, m: StandardMaterial3D) -> MultiMesh:
@@ -170,42 +226,200 @@ func kur_kume(me: ArrayMesh, m: Array, n: int, golge: bool) -> MultiMesh:
 
 func kur(n: int) -> void:
 	l.clear()
+	bl.clear()
 	oklar.clear()
 	ax = 3.2
-	az = ORTA_Z - 9.0
+	az = ORTA_Z - 11.0
 	aa = 0.25
 	a_kl = "Idle_Loop"
 	h = Er.new()
 	h.t = "kahraman"
 	h.can = 100
-	h.z = ORTA_Z - 7.5
+	h.z = ORTA_Z - 9.5
+	mavi = 0
+	kizil = 0
+	var m: Array = {40: [8, 6, 6, 0], 60: [10, 8, 6, 6], 100: [16, 13, 11, 10]}[n]
+	var m1: Array = {40: [10, 8, 7, 0], 60: [12, 10, 8, 7], 100: [19, 16, 13, 12]}[n]
+	for tak in 2:
+		var y := 1 if tak else -1
+		if tak:
+			m = m1
+		for tip in 4:
+			if m[tip] == 0:
+				continue
+			var g: float = m[0] * 0.55
+			var k: Array = [[-g * 0.62, 12.5], [g * 0.62, 12.5], [0.0, 18.0], [g + 8.0, 15.0]][tip]
+			bolum(tak, tip, m[tip], k[0] * -y, ORTA_Z + k[1] * y)
+
+
+func bolum(tak: int, tip: int, n: int, x: float, z: float) -> Bolum:
+	var b := Bolum.new()
+	b.tak = tak
+	b.tip = tip
+	b.n = n
+	b.sag = n
+	b.x = x
+	b.z = z
+	b.fa = PI if tak else 0.0
+	b.no = bl.size()
+	b.bek = [7.0, 6.0, 4.0, 13.0][tip]
+	bl.append(b)
 	for i in n:
 		var u := Er.new()
-		u.tak = i % 2
-		var k := i / 2
-		var en := 10 if n > 60 else 8
-		var sr := k / en
-		var tr: int = SIRA[sr % 5]
-		u.mz = tr == 1
-		u.okcu = tr == 2
-		u.t = TUR[tr + 3 * u.tak]
-		u.x = (k % en - (en - 1) / 2.0) * 1.35 + randf_range(-0.2, 0.2)
-		u.z = ORTA_Z + (1 if u.tak else -1) * (10.0 + sr * 1.5 + randf() * 0.3)
-		if not u.tak and absf(u.x) < 1.2 and sr == 1:
-			u.x += 1.6 * signf(u.x + 0.01)
-		u.a = PI if u.tak else 0.0
-		u.can = 10.0 if u.tak else 8.0
+		u.tak = tak
+		u.b = b
+		u.i = i
+		u.mz = tip == 1
+		u.okcu = tip == 2
+		u.atl = tip == 3
+		u.t = TUR[(0 if tip == 3 else tip) + 3 * tak]
+		var s := slot(b, i)
+		u.x = s.x + randf_range(-0.15, 0.15)
+		u.z = s.y + randf_range(-0.15, 0.15)
+		u.a = b.fa
+		u.can = [9.0, 9.0, 6.5, 14.0][tip]
 		if u.okcu:
-			u.can -= 2
 			u.kl = "Idle_Loop"
+		elif u.atl:
+			u.kl = "At_Loop"
 		u.enc = u.can
 		u.s = randf() * 2
+		u.as_ = randf() * 2
 		u.rt = randf() * 0.4
 		u.cd = randf() * 1.4
 		u.boy = 0.95 + randf() * 0.1
 		l.append(u)
-	mavi = (n + 1) / 2
-	kizil = n / 2
+		b.u.append(u)
+	if tak:
+		kizil += n
+	else:
+		mavi += n
+	return b
+
+
+func slot(b: Bolum, i: int) -> Vector2:
+	var c := b.sutun()
+	var sr := i / c
+	var x := (i % c - (mini(c, b.sag - sr * c) - 1) / 2.0) * b.ara()
+	var z := -sr * (2.8 if b.tip == 3 else 1.45)
+	return Vector2(b.x + cos(b.fa) * x + sin(b.fa) * z, b.z - sin(b.fa) * x + cos(b.fa) * z)
+
+
+func emir(b: Bolum, e: String) -> void:
+	b.emir = e
+	b.hed = null
+	b.kos = false
+	if e == "tut":
+		var o := orta(b)
+		b.x = o.x
+		b.z = o.y
+	elif e == "yuru":
+		var o := orta(b)
+		b.x = o.x
+		b.z = o.y
+
+
+func orta(b: Bolum) -> Vector2:
+	var o := Vector2.ZERO
+	var n := 0
+	for u: Er in b.u:
+		if u.olu == 0:
+			o += Vector2(u.x, u.z)
+			n += 1
+	return o / n if n else Vector2(b.x, b.z)
+
+
+func bolum_adim(b: Bolum, dt: float) -> void:
+	b.diz -= dt
+	b.temas -= dt
+	if b.diz < 0:
+		b.diz = 0.5
+		b.u = b.u.filter(func(u): return u.olu == 0)
+		b.sag = b.u.size()
+		for i in b.sag:
+			b.u[i].i = i
+	if b.sag == 0 or b.kac:
+		return
+	if b.tak:
+		b.bek -= dt
+		if b.diz == 0.5 and b.emir == "tut":  # yaklaşan olursa beklemez
+			var o := orta(b)
+			for q in bl:
+				if q.tak == 0 and q.sag and o.distance_to(orta(q)) < 15:
+					b.bek = -1
+		if b.bek < 0 and b.emir == "tut":
+			b.emir = "saldir"
+	b.gider = false
+	var hiz := (5.0 if b.tip == 3 else 2.9) * (1.75 if b.kos and b.yor < 88 else 1.0) * (1 - b.yor * 0.003)
+	if b.emir == "saldir":
+		if b.hed == null or b.hed.sag == 0 or b.hed.kac:
+			b.hed = null
+			var m := 1e9
+			var o := orta(b)
+			for q in bl:
+				if q.tak == b.tak or q.sag == 0 or q.kac:
+					continue
+				var d := o.distance_to(orta(q))
+				if b.tip == 3:  # atlı okçuyu arar, mızraktan kaçınır
+					d += [0.0, 14.0, -12.0, 0.0][q.tip]
+				if d < m:
+					m = d
+					b.hed = q
+		if b.kos or b.tip == 3:
+			b.gider = b.temas < 0
+	else:
+		var gx := b.hx
+		var gz := b.hz
+		if b.emir == "izle":
+			var k := b.no % 4
+			var ge: float = [-3.5, -3.5, -7.0, -5.0][k]
+			var ya: float = [-3.8, 3.8, 0.0, 9.5][k]
+			b.fa = lerp_angle(b.fa, h.a, 1 - exp(-dt * 1.5))
+			gx = h.x + cos(b.fa) * ya + sin(b.fa) * ge
+			gz = h.z - sin(b.fa) * ya + cos(b.fa) * ge
+		if b.emir != "tut":
+			var v := Vector2(gx - b.x, gz - b.z)
+			var d := v.length()
+			if b.emir == "izle":
+				b.kos = d > 7
+			if d > 0.3:
+				var a := minf(d, hiz * dt)
+				b.x += v.x / d * a
+				b.z += v.y / d * a
+				b.gider = true
+			elif b.emir == "yuru":
+				b.emir = "tut"
+				b.kos = false
+	var kosar := b.gider and (b.kos or b.tip == 3 and b.emir == "saldir")
+	b.yor = clampf(b.yor + dt * ((4.0 if b.tip == 3 else 6.0) if kosar else (1.1 if b.temas > 0 else (0.6 if b.gider else -4.0))), 0, 100)
+	b.mor = minf(100, b.mor + dt * (0.0 if b.temas > 0 else 2.0))
+	if b.mor < 20:
+		boz(b)
+
+
+func boz(b: Bolum) -> void:
+	b.kac = true
+	for u: Er in b.u:
+		if u.olu == 0:
+			u.kacti = true
+			u.hv = false
+			if u.tak:
+				kizil -= 1
+			else:
+				mavi -= 1
+	for q in bl:
+		if q.tak == b.tak and not q.kac:
+			q.mor -= 9
+	var ad: String = ["kılıçlıları", "mızraklıları", "okçuları", "atlıları"][b.tip]
+	ana.haber("%s %s kaçıyor!" % ["Kızılova" if b.tak else "Aldağ", ad])
+	bitti_mi()
+
+
+func bitti_mi() -> void:
+	if kizil <= 0:
+		ana.bitir(true)
+	elif mavi <= 0:
+		ana.bitir(false)
 
 
 func satir(u: Er) -> float:
@@ -229,15 +443,17 @@ func oldur(u: Er) -> void:
 	u.hv = false
 	u.hiz = 1.1
 	oyna(u, "Death01")
+	if u.atl:
+		at_kl(u, "Death")
 	ana.cal("darbe%d" % (randi() % 2), u.x, u.z)
+	if u.kacti:
+		return
+	u.b.mor -= 105.0 / u.b.n
 	if u.tak:
 		kizil -= 1
 	else:
 		mavi -= 1
-	if kizil <= 0:
-		ana.bitir(true)
-	elif mavi <= 0:
-		ana.bitir(false)
+	bitti_mi()
 
 
 func kahraman_vurdu() -> int:
@@ -263,7 +479,8 @@ func kahraman_vurdu() -> int:
 			else:
 				u.hv = false
 				u.hiz = 1.0
-				oyna(u, "Hit_Chest")
+				if not u.atl:
+					oyna(u, "Hit_Chest")
 	if tuttu:
 		ana.cal("celik%d" % (randi() % 3), 0, 0, 3)
 		ana.sarsinti = 0.12
@@ -274,9 +491,11 @@ func hedef(u: Er) -> void:
 	var m := 1e9
 	u.h = null
 	for q in l:
-		if q.tak == u.tak or q.olu > 0:
+		if q.tak == u.tak or q.olu > 0 or q.kacti:
 			continue
 		var d := (q.x - u.x) * (q.x - u.x) + (q.z - u.z) * (q.z - u.z)
+		if d > 20 and u.b.emir == "saldir" and u.b.hed and q.b != u.b.hed:
+			d += 260  # uzaktayken emredilen birliğe gider
 		if d < m:
 			m = d
 			u.h = q
@@ -285,8 +504,6 @@ func hedef(u: Er) -> void:
 		if d < m and saran < 4:
 			saran += 1
 			u.h = h
-
-var saran := 0
 
 
 func adim(dt: float, savas: bool) -> void:
@@ -297,89 +514,215 @@ func adim(dt: float, savas: bool) -> void:
 	a_mix = minf(1, a_mix + dt * 5)
 	ok_adim(dt)
 	saran = 0
-	for u in l:
-		if u.h == h and u.olu == 0:
-			saran += 1
 	izgara.clear()
 	for u in l:
-		u.s += dt * u.hiz
-		u.mix = minf(1, u.mix + dt * 7)
 		if u.olu > 0:
-			u.olu += dt
 			continue
+		if u.h == h:
+			saran += 1
 		var k := Vector2i(floori(u.x), floori(u.z))
 		if izgara.has(k):
 			izgara[k].append(u)
 		else:
 			izgara[k] = [u]
-		if not savas:
+	if savas:
+		for b in bl:
+			bolum_adim(b, dt)
+	for u in l:
+		u.s += dt * u.hiz
+		u.mix = minf(1, u.mix + dt * 7)
+		if u.atl:
+			u.as_ += dt * (1.0 if u.hz < 5 else u.hz / 9.0)
+			u.amix = minf(1, u.amix + dt * 5)
+		if u.olu > 0:
+			u.olu += dt
 			continue
-		u.cd -= dt
-		u.rt -= dt
-		if u.rt < 0 or (u.h and (u.h.olu > 0 or u.h.can <= 0)):
-			u.rt = 0.4 + randf() * 0.3
-			hedef(u)
-		var g := u.h
-		if u.okcu:
-			okcu_adim(u, g, dt)
-			continue
-		if u.hv:
-			var d: float = KL[u.kl][2]
-			if not u.vr and u.s > d * 0.4:
-				u.vr = true
-				if g and Vector2(g.x - u.x, g.z - u.z).length() < (3.1 if ana.atli else 2.7):
-					vur(u, g)
-			if u.s > d * 0.97:
-				u.hv = false
-				u.hiz = 1.0
-				oyna(u, "Idle_Shield_Loop")
-			continue
-		if u.kl == "Hit_Chest" and u.s < KL["Hit_Chest"][2] * 0.95:
-			continue
-		if g == null:
-			u.hiz = 1.0
-			oyna(u, "Idle_Shield_Loop")
-			continue
-		var dx := g.x - u.x
-		var dz := g.z - u.z
-		var d := sqrt(dx * dx + dz * dz)
-		u.a += angle_difference(u.a, atan2(dx, dz)) * (1 - exp(-dt * 8))
-		if d > (2.1 if u.mz else 1.5) + (0.5 if g == h and ana.atli else 0.0):
-			var v := 5.2 if d > 9 else 3.6
-			u.x += sin(u.a) * v * dt
-			u.z += cos(u.a) * v * dt
-			oyna(u, "Sprint_Loop" if d > 9 else "Jog_Fwd_Loop")
-		elif u.cd < 0:
-			u.cd = 1.6 + randf() * 2.2
-			u.hv = true
-			u.vr = false
-			var a: String = "Sword_Attack" if u.mz else ["Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C"][randi() % 3]
-			u.hiz = maxf(1.0, KL[a][2] / 0.8) if a != "Sword_Regular_A" else 0.8
-			oyna(u, a)
-		else:
-			oyna(u, "Idle_Shield_Loop")
+		if savas:
+			er_adim(u, dt)
 	ayir()
 	# yerde çok kalan düşer, sahne hafif kalır
 	for i in range(l.size() - 1, -1, -1):
-		if l[i].olu > 20:
+		if l[i].olu > 20 or (l[i].kacti and (absf(l[i].z - ORTA_Z) > 48 or absf(l[i].x) > 60)):
 			l.remove_at(i)
+
+
+func er_adim(u: Er, dt: float) -> void:
+	var b := u.b
+	if u.kacti:
+		u.hiz = 1.0
+		git_yere(u, u.x * 1.02, ORTA_Z + (90 if u.tak else -90), 8.0 if u.atl else 4.6, dt)
+		return
+	u.cd -= dt
+	u.rt -= dt
+	u.ezt -= dt
+	if u.rt < 0 or (u.h and (u.h.olu > 0 or u.h.can <= 0 or u.h.kacti)):
+		u.rt = 0.4 + randf() * 0.3
+		hedef(u)
+	var g := u.h
+	if u.hv:
+		if u.okcu:
+			okcu_adim(u, g, dt)
+			return
+		var t: float = KL[u.kl][2]
+		b.temas = 1.5
+		if u.atl:
+			u.hz = lerpf(u.hz, 1.5, 1 - exp(-dt * 3))
+			u.x += sin(u.a) * u.hz * dt
+			u.z += cos(u.a) * u.hz * dt
+		if not u.vr and u.s > t * 0.4:
+			u.vr = true
+			if g and Vector2(g.x - u.x, g.z - u.z).length() < (3.2 if u.atl or g.atl or (g == h and ana.atli) else 2.7):
+				vur(u, g)
+		if u.s > t * 0.97:
+			u.hv = false
+			u.hiz = 1.0
+			oyna(u, "At_Loop" if u.atl else "Idle_Shield_Loop")
+		return
+	if u.kl == "Hit_Chest" and u.s < KL["Hit_Chest"][2] * 0.95:
+		return
+	u.hiz = 1.0
+	var d := 1e9
+	if g:
+		d = Vector2(g.x - u.x, g.z - u.z).length()
+	# emre göre: ne kadar uzaktaki düşmanla ilgilenir
+	var ilgi := 1e9
+	if b.emir != "saldir":
+		if u.okcu:
+			ilgi = 0.0 if b.gider else 25.0
+		else:
+			ilgi = 1.9 if b.gider and b.emir == "yuru" else (7.0 if u.atl else 4.5)
+	if g == null and b.emir == "saldir":
+		dur(u, u.a, dt)
+		return
+	if g == null or d > ilgi:
+		var s := slot(b, u.i)
+		var m := Vector2(s.x - u.x, s.y - u.z).length()
+		if m > (0.9 if u.atl else 0.35):
+			var v := (9.0 if b.kos else 5.4) if u.atl else (5.0 if b.kos or m > 7 else 3.1)
+			git_yere(u, s.x, s.y, v * (1 - b.yor * 0.003) * clampf(m / 1.2, 0.35, 1), dt)
+		else:
+			dur(u, b.fa, dt)
+		return
+	if u.okcu:
+		okcu_adim(u, g, dt)
+		return
+	var men := (2.1 if u.mz else 1.5) + (0.7 if u.atl or g.atl or (g == h and ana.atli) else 0.0)
+	if u.atl:
+		atli_adim(u, g, d, men, dt)
+	elif d > men:
+		var v := 5.2 if d > 9 and (b.kos or u.tak) and b.yor < 88 else 3.5
+		git_yere(u, g.x, g.z, v * (1 - b.yor * 0.003), dt)
+	else:
+		b.temas = 1.5
+		dur(u, atan2(g.x - u.x, g.z - u.z), dt)
+		if u.cd < 0:
+			saldir(u)
+
+
+func saldir(u: Er) -> void:
+	u.cd = (1.6 + randf() * 2.2) * (1 + u.b.yor * 0.005)
+	u.hv = true
+	u.vr = false
+	var a: String = "Sword_Attack" if u.mz else ["Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C"][randi() % 3]
+	if u.atl:
+		a = ["At_Vur_A", "At_Vur_B", "At_Vur_C"][randi() % 3]
+	u.hiz = clampf(KL[a][2] / 0.8, 0.8, 9.0)
+	oyna(u, a)
+
+
+func git_yere(u: Er, x: float, z: float, v: float, dt: float) -> void:
+	u.a += clampf(angle_difference(u.a, atan2(x - u.x, z - u.z)) * (1 - exp(-dt * 8)), -9 * dt if not u.atl else -2.8 * dt, 9 * dt if not u.atl else 2.8 * dt)
+	u.hz = lerpf(u.hz, v, 1 - exp(-dt * (1.8 if u.atl else 8.0)))
+	u.x += sin(u.a) * u.hz * dt
+	u.z += cos(u.a) * u.hz * dt
+	if u.atl:
+		at_kl(u, "Run_Loop" if u.hz > 5 else "Walk_Loop")
+		oyna(u, "At_Loop")
+	else:
+		oyna(u, "Sprint_Loop" if u.hz > 4.3 else ("Jog_Fwd_Loop" if u.hz > 2.0 else "Walk_Loop"))
+
+
+func dur(u: Er, a: float, dt: float) -> void:
+	u.a += angle_difference(u.a, a) * (1 - exp(-dt * (4 if u.atl else 8)))
+	u.hz = lerpf(u.hz, 0, 1 - exp(-dt * 6))
+	if u.atl:
+		at_kl(u, "Idle_Loop" if u.hz < 0.5 else "Walk_Loop")
+		oyna(u, "At_Loop")
+	else:
+		oyna(u, "Idle_Loop" if u.okcu else "Idle_Shield_Loop")
+
+
+func atli_adim(u: Er, g: Er, d: float, men: float, dt: float) -> void:
+	if u.hz > 5.5 and u.ezt < 0:  # atla biçme: hızla giren ilk düşmanı devirir
+		for ix in range(-1, 2):
+			for iz in range(-1, 2):
+				for q: Er in izgara.get(Vector2i(floori(u.x + sin(u.a)) + ix, floori(u.z + cos(u.a)) + iz), []):
+					if q.tak == u.tak or q.olu > 0 or u.ezt > 0:
+						continue
+					if Vector2(q.x - u.x - sin(u.a) * 0.9, q.z - u.z - cos(u.a) * 0.9).length() < 1.2:
+						u.ezt = 0.7
+						u.b.temas = 1.5
+						ana.cal("darbe0", u.x, u.z)
+						if q.mz and absf(angle_difference(q.a, u.a + PI)) < 1.0:
+							yarala(u, 5.0)  # mızrak duvarı
+							u.hz *= 0.3
+						else:
+							u.hz *= 0.72
+						if not q.atl:
+							yarala(q, 4.5 if q.okcu else 3.0)
+	if u.olu > 0:
+		return
+	if d > men:
+		git_yere(u, g.x, g.z, (9.5 if d > 6 else 5.0) * (1 - u.b.yor * 0.004), dt)
+	else:
+		u.b.temas = 1.5
+		dur(u, atan2(g.x - u.x, g.z - u.z), dt)
+		if u.cd < 0:
+			saldir(u)
+
+
+func yarala(g: Er, m: float) -> void:
+	g.can -= m
+	if g.can <= 0:
+		oldur(g)
+	elif not g.hv and not g.atl:
+		oyna(g, "Hit_Chest")
+
+
+func at_kl(u: Er, k: String) -> void:
+	if u.ak == k:
+		return
+	u.aes = at_sat(u.ak, u.as_)
+	u.ak = k
+	u.as_ = 0
+	u.amix = 0
+
+
+func at_sat(k: String, s: float) -> float:
+	var c: Array = AT[k]
+	return c[0] + minf(c[1] - 1, floorf((fmod(s, c[2]) if k.ends_with("Loop") else minf(s, c[2] * 0.99)) * c[3]))
 
 
 func vur(u: Er, g: Er) -> void:
 	if g == h:
-		ana.yaralan((7.0 if u.mz else 5.0) * (1.7 if u.mz and ana.atli else 1.0), u.x, u.z)
+		ana.yaralan((7.0 if u.mz or u.atl else 5.0) * (1.7 if u.mz and ana.atli else 1.0), u.x, u.z)
 		return
 	if g.olu > 0:
 		return
 	ana.cal("celik%d" % (randi() % 3), u.x, u.z, -3)
-	if randf() < 0.4:
+	if randf() < 0.38:
 		return  # savuşturdu
-	g.can -= 1
+	var m := 1.0
+	if u.mz and g.atl:
+		m = 2.8
+	elif u.atl:
+		m = 1.5
+	# yandan ve arkadan vuruş hem acıtır hem moral bozar
+	if absf(angle_difference(g.a, atan2(u.x - g.x, u.z - g.z))) > 1.8:
+		m *= 1.6
+		g.b.mor -= 0.7
 	g.gor = zaman if u.tak == 0 and g.gor > 0 else g.gor
-	if g.can <= 0:
-		oldur(g)
-	elif not g.hv and randf() < 0.5:
-		oyna(g, "Hit_Chest")
+	yarala(g, m * (1 - u.b.yor * 0.0035))
 
 
 func ayir() -> void:
@@ -397,9 +740,10 @@ func ayir() -> void:
 					var x := q.x - p.x
 					var z := q.z - p.z
 					var d := x * x + z * z
-					if d < 0.72 and d > 1e-5:
+					var m := (0.85 if p.atl else 0.425) + (0.85 if q.atl else 0.425)
+					if d < m * m and d > 1e-5:
 						var s := sqrt(d)
-						var f := (0.85 - s) / s * 0.4
+						var f := (m - s) / s * 0.4
 						p.x -= x * f
 						p.z -= z * f
 						q.x += x * f
@@ -434,6 +778,45 @@ func yaz(b: PackedFloat32Array, i: int, u: Er) -> void:
 	b[o + 17] = u.es
 	b[o + 18] = u.mix
 	b[o + 19] = u.bel
+	if u.atl:
+		var i0 := int(at_sat(u.ak, u.as_)) * 2
+		var i1 := int(u.aes) * 2
+		var e := Vector2(EYER[i1], EYER[i1 + 1]).lerp(Vector2(EYER[i0], EYER[i0 + 1]), u.amix)
+		var y0: float = ana.dunya.yer(u.x, u.z)
+		if u.olu > 0:  # eyerden yana düşer
+			var t := minf(1, u.olu * 1.8)
+			b[o + 3] += cos(u.a) * 1.3 * t
+			b[o + 11] -= sin(u.a) * 1.3 * t
+			b[o + 7] = y0 + lerpf(1.1, 0, t * t) - maxf(0, u.olu - 18.5) * 0.4
+		else:
+			b[o + 3] += sin(u.a) * (e.y + 0.31)
+			b[o + 11] += cos(u.a) * (e.y + 0.31)
+			b[o + 7] = y0 + e.x - 0.47
+
+
+func yaz_at(b: PackedFloat32Array, i: int, u: Er) -> void:
+	yaz_yer(b, i * 20, u)
+	b[i * 20 + 16] = at_sat(u.ak, u.as_)
+	b[i * 20 + 17] = u.aes
+	b[i * 20 + 18] = u.amix
+	b[i * 20 + 19] = 0
+
+
+func yaz_yer(b: PackedFloat32Array, o: int, u: Er) -> void:
+	var c := cos(u.a)
+	var s := sin(u.a)
+	b[o] = c
+	b[o + 1] = 0
+	b[o + 2] = s
+	b[o + 3] = u.x
+	b[o + 4] = 0
+	b[o + 5] = 1
+	b[o + 6] = 0
+	b[o + 7] = ana.dunya.yer(u.x, u.z) - maxf(0, u.olu - 18.5) * 0.4
+	b[o + 8] = -s
+	b[o + 9] = 0
+	b[o + 10] = c
+	b[o + 11] = u.z
 
 
 func ciz(k: Vector3, cy: float, _dt: float) -> void:
@@ -444,11 +827,18 @@ func ciz(k: Vector3, cy: float, _dt: float) -> void:
 		var x := u.x - k.x
 		var z := u.z - k.z
 		var d := sqrt(x * x + z * z)
-		if d < 2.6 and u.olu == 0:
+		if d < (3.2 if u.atl else 2.6) and u.olu == 0 and not ana.kmt.acik:
 			continue  # kameranın önünü kapatmasın
-		if d > 5 and (x * s + z * c) / d < 0.25:
+		if d > 5 and (x * s + z * c) / d < (0.0 if ana.kmt.acik else 0.25):
 			continue
-		var mm: MultiMesh = kume[u.t][0 if d < 7 else (1 if d < 17 else 2)]
+		var L := 0 if d < 7 else (1 if d < 17 else 2)
+		if u.atl:
+			var ma: MultiMesh = kume_at[L]
+			var j: int = say.get(ma, 0)
+			if j < 40:
+				say[ma] = j + 1
+				yaz_at(buf[ma], j, u)
+		var mm: MultiMesh = kume[u.t][L]
 		var i: int = say.get(mm, 0)
 		say[mm] = i + 1
 		yaz(buf[mm], i, u)
@@ -458,6 +848,10 @@ func ciz(k: Vector3, cy: float, _dt: float) -> void:
 			mm.visible_instance_count = n
 			if n:
 				mm.buffer = buf[mm]
+	for mm in kume_at:
+		mm.visible_instance_count = say.get(mm, 0)
+		if say.has(mm):
+			mm.buffer = buf[mm]
 	var kh := kume_y if ana.silah == "yay" else kume_h
 	kume_h.visible_instance_count = 0
 	kume_y.visible_instance_count = 0
@@ -494,7 +888,7 @@ func okcu_adim(u: Er, g: Er, dt: float) -> void:
 		u.z += cos(u.a) * 3.4 * dt
 		oyna(u, "Jog_Fwd_Loop")
 	elif u.cd < 0:
-		u.cd = 2.9 + randf() * 1.6
+		u.cd = (2.9 + randf() * 1.6) * (1 + u.b.yor * 0.004)
 		u.hv = true
 		u.vr = false
 		u.hiz = 1.0
@@ -545,13 +939,13 @@ func ok_adim(dt: float) -> void:
 			var x := floori(o.p.x)
 			var z := floori(o.p.z)
 			var y: float = o.p.y - ana.dunya.yer(o.p.x, o.p.z)
-			if y < 2.1:
+			if y < 2.9:
 				for ix in range(x - 1, x + 2):
 					for iz in range(z - 1, z + 2):
 						for u: Er in izgara.get(Vector2i(ix, iz), []):
 							if bitti or u.tak == o.tak or u.olu > 0:
 								continue
-							if (u.x - o.p.x) * (u.x - o.p.x) + (u.z - o.p.z) * (u.z - o.p.z) < 0.2:
+							if (u.x - o.p.x) * (u.x - o.p.x) + (u.z - o.p.z) * (u.z - o.p.z) < (0.5 if u.atl else 0.2) and y < (2.9 if u.atl else 2.05):
 								bitti = true
 								ok_degdi(o, u, y)
 			if not bitti and o.tak and h.can > 0 and y > h.yy * 0.5 and y < 1.95 + h.yy and Vector2(h.x - o.p.x, h.z - o.p.z).length() < (0.6 if ana.atli else 0.42):
@@ -571,7 +965,7 @@ func ok_adim(dt: float) -> void:
 func ok_degdi(o: Ok, u: Er, y: float) -> void:
 	var g := o.g
 	if o.kah:
-		if y > 1.5:
+		if y > 1.5 and not u.atl:
 			g *= 1.7
 			ana.haber("Tam kafadan!")
 		u.gor = zaman
@@ -584,7 +978,7 @@ func ok_degdi(o: Ok, u: Er, y: float) -> void:
 		if o.kah:
 			ana.dusen += 1
 		oldur(u)
-	elif not u.hv:
+	elif not u.hv and not u.atl:
 		u.hiz = 1.0
 		oyna(u, "Hit_Chest")
 
@@ -645,8 +1039,9 @@ func ez(dt: float) -> int:  # dörtnala giden at önündekini devirir
 				n += 1
 			else:
 				u.hv = false
-				u.hiz = 0.6
-				oyna(u, "Hit_Chest")
+				if not u.atl:
+					u.hiz = 0.6
+					oyna(u, "Hit_Chest")
 	return n
 
 
@@ -678,11 +1073,11 @@ func isaret_ciz() -> void:
 	var k: Vector3 = ana.cam.position
 	if ana.basla and not ana.bitti:
 		for u in l:
-			if u.olu > 0:
+			if u.olu > 0 or u.kacti:
 				continue
-			var p := Vector3(u.x, ana.dunya.yer(u.x, u.z) + 2.35 * u.boy, u.z)
+			var p := Vector3(u.x, ana.dunya.yer(u.x, u.z) + (3.35 if u.atl else 2.35 * u.boy), u.z)
 			var d := p.distance_to(k)
-			if d < 4 or d > 45 or n > 325:
+			if d < 4 or d > (90 if ana.kmt.acik else 45) or n > 325:
 				continue
 			if u.tak and zaman - u.gor < 4:
 				var w := 0.8
@@ -692,9 +1087,26 @@ func isaret_ciz() -> void:
 				isaret.set_instance_transform(n + 1, Transform3D(b * Basis.from_scale(Vector3(w * f, 0.07, 1)), p - b.x * w * (1 - f) / 2 + b.z * 0.02))
 				isaret.set_instance_color(n + 1, Color("#e0463a"))
 				n += 2
-			elif u.tak or d < 12:
+			elif u.tak or (d < 12 and not ana.kmt.acik):
 				var q := (0.1 if u.tak else 0.065) + d * 0.0022
 				isaret.set_instance_transform(n, Transform3D(e * Basis.from_scale(Vector3(q, q, 1)), p))
 				isaret.set_instance_color(n, Color("#e0463a") if u.tak else Color("#6fa8dc"))
 				n += 1
 	isaret.visible_instance_count = n
+	n = 0
+	if ana.kmt.acik and ana.basla:
+		var duz := Basis(Vector3.RIGHT, -PI / 2)
+		for q in ana.kmt.secili():
+			for u: Er in q.u:
+				if u.olu > 0 or n > 66:
+					continue
+				var r := 2.3 if u.atl else 1.25
+				halka.set_instance_transform(n, Transform3D(duz * Basis.from_scale(Vector3(r, r, 1)), Vector3(u.x, ana.dunya.yer(u.x, u.z) + 0.06, u.z)))
+				halka.set_instance_color(n, Color(0.95, 0.76, 0.4, 0.8))
+				n += 1
+		if ana.kmt.imlec > 0:
+			var r: float = 1.2 + 1.6 * ana.kmt.imlec
+			halka.set_instance_transform(n, Transform3D(duz * Basis.from_scale(Vector3(r, r, 1)), Vector3(ana.kmt.ix, ana.dunya.yer(ana.kmt.ix, ana.kmt.iz) + 0.08, ana.kmt.iz)))
+			halka.set_instance_color(n, Color(1, 1, 1, minf(1, ana.kmt.imlec)))
+			n += 1
+	halka.visible_instance_count = n
