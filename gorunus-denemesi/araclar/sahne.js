@@ -63,16 +63,59 @@ const kc=new T.Color,nk=(D,x,y,z,c,b,w)=>{D.p.push(x,y,z);kc.set(c);D.c.push(kc.
 function kati(D,g,kemik,c,m){if(m)g.applyMatrix4(m);const p=g.attributes.position,o=D.p.length/3,b=[KI[kemik],0,0,0];for(let i=0;i<p.count;i++)nk(D,p.getX(i),p.getY(i),p.getZ(i),typeof c=='function'?c(p.getX(i),p.getY(i),p.getZ(i)):c,b,[1,0,0,0]);if(g.index)for(let i=0;i<g.index.count;i++)D.i.push(g.index.getX(i)+o);else for(let i=0;i<p.count;i++)D.i.push(i+o)}
 // gövde yarıçapı: zırh ve etek buna oturur
 function yari(y,a){const x=Math.sin(a),z=Math.cos(a);let m=.1;for(let i=0;i<DOM.length;i++){if(!/spine|pelvis|clavicle/.test(DOM[i]))continue;const py=hamP[i*3+1];if(Math.abs(py-y)>.045)continue;const r=hamP[i*3]*x+(hamP[i*3+2])*z,t=Math.abs(hamP[i*3]*z-hamP[i*3+2]*x);if(t<.06&&r>m)m=r}return m}
+// kaftan: manken kasları görünmesin diye gövde yumuşatılır, dikişler kapanır
+const hamT=hamP.slice(),hamNt=hamN.slice();{const an=new Map,gr=[],gi_=[];for(let i=0;i<DOM.length;i++){const k=[0,1,2].map(c=>Math.round(hamP[i*3+c]*2000)).join();let j=an.get(k);if(j==null){j=gr.length;an.set(k,j);gr.push([])}gr[j].push(i);gi_.push(j)}
+ const km=gr.map(()=>new Set);for(let i=0;i<hamI.length;i+=3)for(const[a,b]of[[0,1],[1,2],[2,0]]){const x=gi_[hamI[i+a]],y=gi_[hamI[i+b]];if(x!=y){km[x].add(y);km[y].add(x)}}
+ let P=gr.map(g=>[0,1,2].map(c=>hamP[g[0]*3+c]));const ag=gr.map(g=>/spine|pelvis/.test(DOM[g[0]])?.5:/clavicle/.test(DOM[g[0]])?.3:/upperarm/.test(DOM[g[0]])?.4:0);
+ for(let t=0;t<7;t++)P=P.map((q,j)=>{if(!ag[j])return q;const m=[0,0,0];for(const e of km[j])for(let c=0;c<3;c++)m[c]+=P[e][c]/km[j].size;return q.map((v,c)=>v+(m[c]-v)*ag[j])});
+ gr.forEach((g,j)=>{const n=[0,0,0];for(const i of g)for(let c=0;c<3;c++)n[c]+=hamN[i*3+c];const l=Math.hypot(...n)||1;for(const i of g)if(/spine|pelvis|clavicle|arm/.test(DOM[i]))for(let c=0;c<3;c++){hamT[i*3+c]=P[j][c];hamNt[i*3+c]=n[c]/l}})}
 const boyY=KP.Head.y+.2,bel=KP.pelvis.y,om=KP.upperarm_l.y;
 const eg=new T.Matrix4,yon=(p,y,z)=>{const Y=y.clone().normalize(),Z=z.clone().addScaledVector(Y,-z.dot(Y)).normalize(),X=Y.clone().cross(Z);return new T.Matrix4().makeBasis(X,Y,Z).setPosition(p)};
+// yontulmuş baş: küre ağı, yüz hatları ve kıl hacmi. y ölçüleri boyun üstü eklemine göre
+const gs=(x,m,s)=>Math.exp(-(((x-m)/s)**2)),yb=(x,a,b)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+function yuzYap(K,o){const h=KP.Head,kad=o.sakal===0,sap=o.migfer||o.bork||o.sapka,ten=new T.Color(o.ten),sac=new T.Color(o.sac),tip=kad?-1:(o.sakalT??[1,1,0,1][(o.kaftan>>4)%4]),yas=o.yas??0,U=46,V=[],C=new T.Color,koyu=new T.Color(0x2e1010),dud=ten.clone().lerp(new T.Color(kad?0xa03a34:0x8a4236),kad?.62:.42);
+ for(const y of[-.03,-.022,-.012,-.002,.008,.017,.025,.032,.037,.041,.0445,.0468,.049,.0525,.057,.062,.068,.074,.08,.086,.093,.1,.107,.114,.121,.128,.135,.142,.149,.157,.166,.177,.19,.204,.218,.232,.244,.253,.259,.262])V.push(y);
+ const cy=.118,b0=K.p.length/3,noi=(a,b)=>Math.sin(a*37+b*61)*Math.sin(a*83-b*29);
+ V.forEach((y,j)=>{for(let i=0;i<U;i++){const u=i/U*2*PI,a=u-.52*Math.sin(u),t=cl((y-cy)/(y>cy?.146:.15),-1,1),q=Math.sqrt(Math.max(0,1-Math.pow(Math.abs(t),y>cy?2.5:2))),sx=Math.sin(a),sz=Math.cos(a),on=yb(sz,.1,.55);
+  let rx=.0815*Math.pow(q,.82),rz=(sz>0?.1:.112)*Math.pow(q,.8);const ce=yb(y,.1,-.01);rx*=1-ce*(kad?.26:.17);if(sz>0)rz=lerp(rz,.094*Math.pow(q,.45),ce);else rz*=1-ce*.42;
+  let x=sx*rx,z=sz*rz,X=Math.abs(x),dz=0,Y=y;
+  dz+=on*((.004+.021*yb(y,.13,.084))*gs(x,0,.0085+.006*yb(y,.11,.08))*yb(y,.07,.0785)*yb(y,.152,.128));       // burun
+  dz+=on*.0085*gs(X,.0135,.0065)*gs(y,.0785,.0065);                                                        // kanat
+  dz-=on*.0125*gs(X,.0315,.0165)*gs(y,.127,.0115);                                                         // göz çukuru
+  dz+=on*(kad?.0015:.0062)*gs(X,.027,.022)*gs(y,.147,.0075);                                               // kaş kemiği
+  dz+=on*.006*gs(X,.05,.016)*gs(y,.1,.015);dz-=on*(kad?.001:.0035+.003*yas)*gs(X,.046,.013)*gs(y,.062,.016); // elmacık, yanak
+  dz+=on*(kad?.0068:.005)*gs(x,0,.017)*gs(y,.0525,.0042);dz+=on*(kad?.0078:.006)*gs(x,0,.015)*gs(y,.0405,.0045);dz-=on*.0045*gs(x,0,.02)*gs(y,.0468,.0021); // dudak
+  dz-=on*.0035*gs(x,0,.016)*gs(y,.03,.005);dz+=on*(kad?.005:.0085)*gs(x,0,.016)*gs(y,.01,.012);            // çene
+  if(yas)dz-=on*.0022*yas*(gs(X-.02-(.075-y)*.55,0,.0035)*yb(y,.03,.045)*yb(y,.085,.07)+gs(y,.172,.0025)+gs(y,.184,.0025));
+  z+=dz;C.copy(ten);
+  C.lerp(dud,on*cl(gs(x/(kad?.021:.0215),0,.62)*(gs(y,.0525,.0042)+gs(y,.0405,.0046))*1.25,0,1));if(on>.5&&X<.0215&&Math.abs(y-.0468)<.0006)C.copy(koyu);
+  C.multiplyScalar(1-.3*on*gs(X,.0315,.0165)*gs(y,.13,.012)-.1*on*gs(X,.046,.014)*gs(y,.06,.018));C.lerp(new T.Color(0xb0503c),on*(kad?.16:.12)*(gs(X,.047,.015)*gs(y,.09,.014)+.8*gs(x,0,.012)*gs(y,.082,.008)));
+  // saç
+  const ha=Math.abs(Math.atan2(sx,sz)),cz=ha<.75?.197:ha<1.35?lerp(.197,.125,(ha-.75)/.6):ha<1.75?lerp(.125,.1,(ha-1.35)/.4):lerp(.1,kad?-.03:.03,cl((ha-1.75)/.5,0,1));let sc_=yb(y,cz-.004,cz+.007);
+  // sakal, bıyık
+  let sk=0;if(tip>=0){sk=yb(sz,.02,.3)*gs(y,.0615,.0055)*yb(X,.034,.026)*yb(z,.02,.06);if(tip>0){const ust=ha<.42?.031:lerp(.034,.118,cl((ha-.42)/1.05,0,1));sk=Math.max(sk,yb(y,ust+.004,ust-.006)*yb(ha,1.62,1.45))}}
+  const pr=noi(a*2,y*30);if(sk>.02){const kal=(tip==2?.017:.0095)*sk*(1+.18*pr);x+=sx*kal*.8;z+=sz*kal;if(tip==2)Y-=.052*sk*yb(y,.03,-.02)*yb(sz,.0,.6);C.lerp(sac,cl(sk*1.5,0,1)).multiplyScalar(1+.16*pr*sk)}
+  if(sc_>.02){if(!sap){const kal=.0125*sc_*(1+.12*pr);x+=sx*kal*q;z+=sz*kal*q;Y+=.011*sc_*yb(y,.2,.26)}C.lerp(sac,sc_).multiplyScalar(1+.14*pr*sc_)}
+  if(sap&&y>.15){const f=1-.13*yb(y,.15,.2);x*=f;z*=f;Y=lerp(Y,Math.min(Y,.222),1)}
+  nk(K,x,h.y+Y,h.z+z,C.getHex(),[KI.Head,0,0,0],[1,0,0,0])}});
+ for(let j=0;j<V.length-1;j++)for(let i=0;i<U;i++){const a=b0+j*U+i,b=b0+j*U+(i+1)%U;K.i.push(a,b,a+U,b,b+U,a+U)}
+ {const L=V.length-1,ust=nk(K,0,h.y+(sap?.224:.275),h.z-.004,sac.getHex(),[KI.Head,0,0,0],[1,0,0,0]),alt=nk(K,0,h.y-.03,h.z+.03,o.ten,[KI.Head,0,0,0],[1,0,0,0]);for(let i=0;i<U;i++){K.i.push(b0+L*U+i,b0+L*U+(i+1)%U,ust);K.i.push(b0+(i+1)%U,b0+i,alt)}}
+ const lid=ten.clone().multiplyScalar(.82).getHex();
+ for(const s of[1,-1]){const X=s*.0315,Y=.1275,Z=.0785;kati(K,new T.SphereGeometry(.0148,14,10).scale(1.12,.86,.8).translate(X,h.y+Y,h.z+Z),'Head',0xe6dfd4);
+  kati(K,new T.SphereGeometry(.0068,12,8).scale(1,1,.4).translate(X-s*.0008,h.y+Y-.0004,h.z+Z+.0108),'Head',o.goz??[0x4a2c18,0x3a2414,0x5a4a2a,0x40301c][(o.kaftan>>8)%4]);kati(K,new T.SphereGeometry(.0034,8,6).scale(1,1,.4).translate(X-s*.0008,h.y+Y-.0004,h.z+Z+.0128),'Head',0x0c0808);kati(K,new T.SphereGeometry(.0012,6,4).translate(X+.0018,h.y+Y+.0024,h.z+Z+.0138),'Head',0xffffff);
+  kati(K,new T.SphereGeometry(.0162,16,8,0,2*PI,0,1.3).scale(1.14,.92,.86).rotateX(.34).rotateZ(-s*.06).translate(X,h.y+Y,h.z+Z-.0004),'Head',(x,y,z)=>y<h.y+Y+.0072&&z>h.z+Z+.006?(kad?0x1a100c:0x3a261c):lid);
+  kati(K,new T.SphereGeometry(.0158,14,6,0,2*PI,0,.95).scale(1.12,.9,.84).rotateX(PI-.3).translate(X,h.y+Y,h.z+Z-.0004),'Head',lid);
+  {const pt=[[.0125,.1435],[.022,.1482],[.034,.1495],[.045,.1462],[.053,.1405]].map(([a,b])=>new T.Vector3(s*a,h.y+b-(kad?0:.0012),h.z+.1035-Math.pow(a/.053,2.2)*.029+(kad?-.004:.0015)));const g=new T.TubeGeometry(new T.CatmullRomCurve3(pt),10,kad?.0021:.0037,5);kati(K,g,'Head',o.sac)}
+  if(!o.migfer){kati(K,new T.SphereGeometry(.021,10,8).scale(.34,1.25,.72).rotateY(s*.35).translate(s*.0815,h.y+.112,h.z-.012),'Head',ten.clone().multiplyScalar(.93).getHex());kati(K,new T.TorusGeometry(.0155,.0042,6,12,4.4).scale(.72,1.25,1).rotateZ(-.6).rotateY(PI/2).translate(s*.0885,h.y+.115,h.z-.013),'Head',o.ten)}}}
 function giydir(o){
  const K=parca(),M=parca();
  // 1) gövde kumaşı: normaller boyunca şişirilmiş, bölgeye göre renkli
  const o0=0;for(let i=0;i<DOM.length;i++){const n=DOM[i],y=hamP[i*3+1];let c=o.ten,s=0;
-  if(/spine|clavicle|pelvis/.test(n)){c=o.kaftan;s=.022;if(y>om+.055)c=o.yaka}else if(/upperarm/.test(n)){c=o.kaftan;s=.02}else if(/lowerarm/.test(n)){const t=Math.abs(hamP[i*3])-Math.abs(KP.lowerarm_l.x),L=Math.abs(KP.hand_l.x)-Math.abs(KP.lowerarm_l.x);c=t>L*.35?o.deri:o.kaftan;s=t>L*.35?.012:.017}
+  if(/spine|clavicle|pelvis/.test(n)){c=o.kaftan;s=.034;if(y>om+.055){c=o.yaka;s=.026}}else if(/upperarm/.test(n)){c=o.kaftan;s=.014}else if(/lowerarm/.test(n)){const t=Math.abs(hamP[i*3])-Math.abs(KP.lowerarm_l.x),L=Math.abs(KP.hand_l.x)-Math.abs(KP.lowerarm_l.x);c=t>L*.35?o.deri:o.kaftan;s=t>L*.35?.012:.017}
   else if(/hand|index|middle|pinky|ring|thumb/.test(n)){c=o.eldiven??o.ten;s=.001}else if(/thigh/.test(n)){c=o.pantolon;s=.016}else if(/calf/.test(n)){const d=y<KP.calf_l.y-.06;c=d?o.cizme:o.pantolon;s=d?.018:.014}else if(/foot|ball/.test(n)){c=o.cizme;s=.012}
   if(/Head|neck/.test(n)&&y>boyY-.33&&y>KP.Head.y+.1&&hamP[i*3+2]<.03)c=o.sac;
-  nk(K,hamP[i*3]+hamN[i*3]*s,hamP[i*3+1]+hamN[i*3+1]*s,hamP[i*3+2]+hamN[i*3+2]*s,c,hamB[i],hamW[i])}
+  const kf=/Head/.test(n)?.55:1,X=hamT[i*3]*kf,Y=kf<1?KP.Head.y+.12+(hamT[i*3+1]-KP.Head.y-.12)*kf:hamT[i*3+1],Z=hamT[i*3+2]*kf;
+  nk(K,X+hamNt[i*3]*s*kf,Y+hamNt[i*3+1]*s*kf,Z+hamNt[i*3+2]*s*kf,c,hamB[i],hamW[i])}
  for(const i of hamI)K.i.push(i+o0);
  // 2) kaftan eteği: bacaklarla hareket eder, önü yırtmaçlı
  {const ns=22,nh=6,y0=bel+.09,y1=o.uzun?KP.calf_l.y-.06:KP.calf_l.y+.1,b0=K.p.length/3;for(let h=0;h<=nh;h++){const t=h/nh,y=lerp(y0,y1,t);for(let q=0;q<=ns;q++){const a=.12+(2*PI-.24)*q/ns,r=(h?yari(y0,a)+.03+t*.13+Math.sin(a*7)*.012*t:yari(y0,a)+.028),x=Math.sin(a)*r,z=Math.cos(a)*r,sg=cl(x/.12*.5+.5,0,1),w=t*.78;nk(K,x,y,z,t>.9?o.serit:o.kaftan,[KI.pelvis,KI.thigh_l,KI.thigh_r,0],[1-w,w*(KP.thigh_l.x>0?sg:1-sg),w*(KP.thigh_l.x>0?1-sg:sg),0])}}
@@ -83,15 +126,13 @@ function giydir(o){
  if(o.zirh){const sr=o.zirh+1;for(let r=0;r<sr;r++){const y=om-.02-r*.052,n=20;for(let q=0;q<n;q++){const a=2*PI*(q+(r%2)/2)/n,rr=Math.min(yari(y,a),.2)+.05;const g=new T.BoxGeometry(Math.max(.036,rr*.345),.068,.01).rotateX(-.16).translate(0,0,rr).rotateY(a).translate(0,y,0);kati(M,g,y>KP.spine_03.y?'spine_03':y>KP.spine_02.y?'spine_02':'spine_01',(q+r)%5?o.metal:o.metal2)}}
   for(const s of['l','r']){const p=KP['upperarm_'+s],q=KP['lowerarm_'+s],d=q.clone().sub(p).normalize();for(let k=0;k<3;k++){const g=new T.SphereGeometry(.088-k*.007,10,5,0,2*PI,0,1.35),up=new T.Vector3(0,1,0),c=p.clone().addScaledVector(d,.02+k*.05);kati(M,g,'upperarm_'+s,k%2?o.metal2:o.metal,yon(c,up.addScaledVector(d,.5),d))}}}
  // 5) baş: yüz, sakal, miğfer
- {const h=KP.Head,yz=h.y+.09,on=o.on??.098;const goz=(x)=>{kati(K,new T.SphereGeometry(.0125,8,6).scale(1,.7,.6).translate(x,yz+.012,h.z+on-.012),'Head',0x1a1210);kati(K,new T.BoxGeometry(.04,.009,.014).rotateZ(x>0?-.14:.14).translate(x,yz+.036,h.z+on-.004),'Head',o.sac)};goz(.032);goz(-.032);
-  kati(K,new T.ConeGeometry(.017,.052,5).rotateX(-.25).translate(0,yz-.012,h.z+on+.008),'Head',o.ten);
-  if(o.sakal){for(const s of[1,-1])kati(K,new T.SphereGeometry(.024,7,5).scale(1.25,.42,.5).rotateZ(-s*.3).translate(s*.021,yz-.045,h.z+on-.002),'Head',o.sac);kati(K,new T.SphereGeometry(.062,10,7).scale(1,1,.72).translate(0,yz-.092,h.z+on-.045),'Head',o.sac)}
+ {const h=KP.Head,yz=h.y+.09;yuzYap(K,o);
   if(o.migfer){const pr=o.migfer==2?[[.128,0],[.13,.03],[.122,.075],[.1,.125],[.066,.175],[.03,.22],[.013,.27],[.006,.36],[0,.37]]:[[.128,0],[.128,.025],[.118,.07],[.094,.115],[.056,.155],[.02,.185],[0,.2]],cz=h.z+.005;
-   kati(M,new T.LatheGeometry(pr.map(p=>new T.Vector2(...p)),18).translate(0,yz+.052,cz),'Head',o.metal);kati(M,new T.TorusGeometry(.129,.0085,6,22).rotateX(PI/2).translate(0,yz+.06,cz),'Head',o.altin);kati(M,new T.BoxGeometry(.02,.088,.011).translate(0,yz+.022,cz+.132),'Head',o.altin);
+   kati(M,new T.LatheGeometry(pr.map(p=>new T.Vector2(...p)),18).translate(0,yz+.074,cz),'Head',o.metal);kati(M,new T.TorusGeometry(.129,.0085,6,22).rotateX(PI/2).translate(0,yz+.082,cz),'Head',o.altin);kati(M,new T.BoxGeometry(.02,.088,.011).translate(0,yz+.044,cz+.132),'Head',o.altin);
    for(const s of[1,-1])kati(M,new T.BoxGeometry(.012,.1,.062).translate(s*.112,yz-.02,cz+.032),'Head',o.metal2);
    const g=new T.CylinderGeometry(.123,.165,.19,18,3,true,.75,2*PI-1.5).translate(0,yz-.045,cz-.004);kati(M,g,'Head',0x6d7078);
-   if(o.sorguc){for(let i=0;i<9;i++)kati(K,new T.ConeGeometry(.013,.2,4).translate(0,-.09,0).rotateX(.35+R()*.5).rotateY(i/9*6.28).translate(0,yz+.41,cz),'Head',o.sorguc)}}
-  else if(o.bork){for(let i=0;i<20;i++){const a=i/20*2*PI;kati(K,new T.SphereGeometry(.03,6,5).scale(1.1,1.15+.1*Math.sin(i*2.7),.72).rotateY(a).translate(Math.sin(a)*.103,yz+.058,h.z-.004+Math.cos(a)*.11),'Head',o.kurk)}kati(K,new T.CylinderGeometry(.074,.104,.17,14,2).rotateX(-.16).translate(0,yz+.155,h.z-.022),'Head',o.bork);kati(K,new T.SphereGeometry(.074,12,6,0,2*PI,0,PI/2).scale(1,.55,1).rotateX(-.16).translate(0,yz+.238,h.z-.036),'Head',o.bork)}}
+   if(o.sorguc){for(let i=0;i<9;i++)kati(K,new T.ConeGeometry(.013,.2,4).translate(0,-.09,0).rotateX(.35+R()*.5).rotateY(i/9*6.28).translate(0,yz+.432,cz),'Head',o.sorguc)}}
+  else if(o.bork){for(let i=0;i<20;i++){const a=i/20*2*PI;kati(K,new T.SphereGeometry(.03,6,5).scale(1.1,1.15+.1*Math.sin(i*2.7),.72).rotateY(a).translate(Math.sin(a)*.1,yz+.088,h.z-.004+Math.cos(a)*.113),'Head',o.kurk)}kati(K,new T.CylinderGeometry(.08,.108,.17,18,2).scale(1,1,1.1).rotateX(-.12).translate(0,yz+.172,h.z-.014),'Head',o.bork);kati(K,new T.SphereGeometry(.08,14,6,0,2*PI,0,PI/2).scale(1,.5,1.1).rotateX(-.12).translate(0,yz+.255,h.z-.024),'Head',o.bork)}}
  // 6) kürk yaka
  if(o.kurk&&o.pelerin)for(let i=0;i<13;i++){const a=.75+(2*PI-1.5)*i/12;kati(K,new T.IcosahedronGeometry(.062,1).scale(1.15,.75,1).translate(Math.sin(a)*.165,om+.075+Math.cos(a)*-.02,Math.cos(a)*.135-.02),'spine_03',o.kurk)}
  // 7) pelerin: üç ek kemik

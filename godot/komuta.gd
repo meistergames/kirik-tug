@@ -101,6 +101,8 @@ func dugme_bas(q: Vector2) -> bool:
 
 
 func emir(e: String) -> void:
+	if e == "saldir" and kendi().reduce(func(a, b): return a + b.sag, 0) >= 6:
+		ana.cal("nara", 0, 0, 1)
 	ana.hik.ip_bit("emir")
 	if e == "saldir" and ana.hik.acik:  # hücum, yakındaki habersiz düşmanı da uyandırır
 		for u in ana.ordu.l:

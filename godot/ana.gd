@@ -44,6 +44,10 @@ var kac_t := 0.0
 var son_yara := 9.0
 var dusen := 0
 var sarsinti := 0.0
+var sesci: Node
+var adim_no := 0
+var agiz_m := ""
+var agiz_t := 0.0
 var dur_t := 0.0  # isabet anında kısa duraksama
 var izler := {}
 var iz_no := 0
@@ -106,13 +110,16 @@ func _ready() -> void:
 	cam.near = 0.1
 	cam.far = 420
 	add_child(cam)
-	for a in ["celik0", "celik1", "celik2", "darbe0", "darbe1", "savur", "yay", "nal", "boru", "gok", "kapi"]:
+	for a in ["celik0", "celik1", "celik2", "darbe0", "darbe1", "savur0", "savur1", "adim_toprak0", "adim_toprak1", "adim_toprak2", "adim_tas0", "adim_tas1", "adim_tas2", "adim_kar0", "adim_kar1", "adim_kar2", "nida0", "nida1", "nida2", "inilti0", "inilti1", "inilti2", "nara", "dusme", "ok_sap", "kalkan", "kisneme", "tik", "yay", "nal", "boru", "gok", "kapi"]:
 		ses[a] = load("res://ses/%s.wav" % a)
-	for i in 8:
+	for i in 14:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		sesler.append(p)
 	toz_kur()
+	sesci = load("res://ses.gd").new()
+	sesci.ana = self
+	add_child(sesci)
 	arayuz()
 	get_viewport().size_changed.connect(boyut)
 	boyut()
@@ -163,10 +170,30 @@ func kart_kapat() -> void:
 		kart = null
 
 
+const CESIT := {savur = 2, adim_toprak = 3, adim_tas = 3, adim_kar = 3, nida = 3, inilti = 3}
+
+
+func adim_sesi() -> void:  # ayak yere değdikçe, zemine göre
+	if atli or surun or h.hz < 0.5 or h.can <= 0 or not (ordu.ADIM.has(h.kl) or h.kl in ["Crouch_Fwd_Loop", "Kalkan_Yuru_Loop", "Yay_Yuru_Loop"]):
+		return
+	var f := int(fmod(h.s / ordu.KL[h.kl][2], 1.0) * 2)
+	if f == adim_no:
+		return
+	adim_no = f
+	var z := "adim_toprak"
+	if dunya.hal.get("kis", false):
+		z = "adim_kar"
+	elif dunya.harita in ["magara", "taht"] or dunya.harita == "ulukaya" and h.z > 33 or dunya.harita == "payitaht" and h.z > -3:
+		z = "adim_tas"
+	cal(z, 0, 0, -13 if h.kl == "Crouch_Fwd_Loop" else (-4 if h.hz > 3 else -8))
+
+
 func cal(ad: String, x := 0.0, z := 0.0, guc := 0.0) -> void:
 	var u := Vector2(x - h.x, z - h.z).length() if x != 0.0 or z != 0.0 else 0.0
 	if u > 22.0:
 		return
+	if CESIT.has(ad):
+		ad += str(randi() % CESIT[ad])
 	var p := sesler[ses_no]
 	ses_no = (ses_no + 1) % sesler.size()
 	p.stream = ses[ad]
@@ -222,6 +249,7 @@ func dugme(m: String, f: Callable, c := Color("#4a3338")) -> Button:
 	b.add_theme_stylebox_override("normal", kutu(c))
 	b.add_theme_stylebox_override("hover", kutu(c.lightened(0.08)))
 	b.add_theme_stylebox_override("pressed", kutu(c.darkened(0.2)))
+	b.pressed.connect(func(): cal("tik", 0, 0, -6))
 	b.pressed.connect(f)
 	return b
 
@@ -474,7 +502,10 @@ func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPad
 	var sr := HBoxContainer.new()
 	sr.add_theme_constant_override("separation", 8)
 	zor = hik.al("zor", 1)
-	for q in [["Savaş alanı", savas_menu], ["Zorluk: %s" % ["Kolay", "Normal", "Zor"][zor], func():
+	sesci.acik = hik.al("muzik", 1) == 1
+	for q in [["Savaş alanı", savas_menu], ["Müzik: %s" % ("Açık" if sesci.acik else "Kapalı"), func():
+		hik.yaz({muzik = 0 if sesci.acik else 1})
+		menu(bas, m)], ["Zorluk: %s" % ["Kolay", "Normal", "Zor"][zor], func():
 		hik.yaz({zor = (zor + 1) % 3})
 		menu(bas, m)], ["Kontroller", kontrol_karti]]:
 		var dg := dugme(q[0], q[1])
@@ -799,6 +830,8 @@ func binis() -> void:
 	if h.can <= 0 or kac_t > 0 or not at_yakin():
 		return
 	atli = not atli
+	if atli:
+		cal("kisneme", 0, 0, -7)
 	kalkan = false
 	vt = 0
 	h.hz = 0
@@ -880,7 +913,9 @@ func vurus(ag := false) -> void:
 	vt = ordu.KL[a[0]][2] / a[1]
 	vur_ok = false
 	h.vur_an = ordu.KL[a[0]][2] * a[2]
-	cal("savur", 0, 0, -4)
+	cal("savur", 0, 0, -1)
+	if ag or randf() < 0.16:
+		cal("nida", 0, 0, -2)
 
 
 func siyril() -> void:
@@ -908,7 +943,8 @@ func yaralan(g: float, x: float, z: float) -> void:
 	if kac_t > 0.12 or h.can <= 0 or bitti:
 		return
 	if kalkan and vt <= 0 and absf(angle_difference(h.a, atan2(x - h.x, z - h.z))) < 1.25:
-		cal("celik%d" % (randi() % 3), 0, 0, 2)
+		cal("kalkan", 0, 0, 3)
+		cal("celik%d" % (randi() % 3), 0, 0, -4)
 		sarsinti = 0.1
 		h.yn = atan2(x - h.x, z - h.z)
 		iz("kivilcim", h, 1.35)
@@ -916,6 +952,7 @@ func yaralan(g: float, x: float, z: float) -> void:
 	h.can -= g * zG * [0.62, 1.0, 1.35][zor]
 	h.yn = atan2(x - h.x, z - h.z)
 	iz("kan", h, 1.3)
+	cal("inilti", 0, 0, 0)
 	son_yara = 0
 	sarsinti = 0.22
 	cal("darbe%d" % (randi() % 2), 0, 0, 3)
@@ -974,6 +1011,9 @@ func _process(ham_dt: float) -> void:
 		kamera(dt)
 		ordu.ciz(cam.position, kmt.y if kmt.acik else cy, dt)
 	serit_ciz()
+	adim_sesi()
+	agiz_adim(dt)
+	cam.fov = lerpf(cam.fov, 50.0 + (clampf((h.hz - 6.0) * 2.4, 0, 11) if atli and not kmt.acik and kon_k == 0 else 0.0), 1 - exp(-dt * 3))
 	dunya.adim(dt, h)
 	canlar.queue_redraw()
 	fare_adim()
@@ -1097,10 +1137,10 @@ func ata(dt: float, x: float, y: float, l: float) -> void:
 	ordu.ax = h.x
 	ordu.az = h.z
 	ordu.aa = h.a
-	if h.hz > 5:
-		ordu.at_oyna("Run_Loop", h.hz / 9.0)
+	if h.hz > 3.4:
+		ordu.at_oyna("Run_Loop", clampf(h.hz / 6.1, 0.7, 1.75))
 	elif h.hz > 0.4:
-		ordu.at_oyna("Walk_Loop", clampf(h.hz / 1.9, 0.7, 1.9))
+		ordu.at_oyna("Walk_Loop", clampf(h.hz / 1.1, 0.7, 2.2))
 	else:
 		ordu.at_oyna("Idle_Loop")
 	nal -= dt * h.hz
@@ -1295,6 +1335,26 @@ func iz(k: String, u: RefCounted, y: float) -> void:
 	c.position = p + yon * 0.22
 	c.direction = yon if k == "kivilcim" else -yon + Vector3(0, 0.8, 0)
 	c.restart()
+
+
+func agiz_adim(dt: float) -> void:  # konuşanın ağzı metin boyunca oynar
+	var km: ShaderMaterial = ordu.kumas_m
+	var u = konusan() if hik.acik and hik.kon.visible else null
+	if u == null:
+		if agiz_m != "":
+			agiz_m = ""
+			km.set_shader_parameter("agiz", 0.0)
+		return
+	if hik.kon_m.text != agiz_m:
+		agiz_m = hik.kon_m.text
+		agiz_t = minf(6.5, agiz_m.length() * 0.058)
+	agiz_t -= dt
+	var t: float = Time.get_ticks_msec() * 0.001
+	var a := 0.0
+	if agiz_t > 0:
+		a = clampf(absf(sin(t * 8.3) * sin(t * 5.1 + 0.7)) * 1.5 - 0.12, 0, 1)
+	km.set_shader_parameter("konusan", Vector2(u.x, u.z))
+	km.set_shader_parameter("agiz", a)
 
 
 func serit_ciz() -> void:  # vururken kılıcın bıraktığı ışık

@@ -12,6 +12,8 @@ Godot 4.8, Compatibility çizicisi. Güncel oyun bu: yedi bölüm (hikâye tamam
 - `kizilova.gd`: beşinci bölüm, Kızılova yolu (sahne 40 geçit, 41 ordugâha kılıkla sızma, 42 zindan, 43 Bey'le atlı kaçış, 44 geçit savunması). `ana.kilik`: 1 düşman kılığında, 2 tanındı.
 - `beylik.gd`: altıncı bölüm, Kar Eriyene Kadar. Serbest dünyada (`D.g` 7-9) köy kurma, dilekçe, vergi, Aybike ile düello; sonra bahar savaşı (sahne 50 meclis, 51 öncü, 52 Boran Han). Menüden erken denenirse kayıt `deneme/D` bölümüne yazılır.
 - `taht.gd`: yedinci bölüm, Taht (sahne 60 beylerin ordugâhı, 61 meydan savaşı, 62 payitaht sokakları, 63 taht odası, 64 cülus ve sonsöz).
+- `ses.gd`: duruma göre müzik (`meydan`, `yol`, `gece`, `cenk`, `culus`), ortam sesi ve savaş uğultusu. Parçalar ve efektler `arac/ses/muzik.py` ile `efekt.py` içinde bestelenip sentezlenir.
+- Yüzler `gorunus-denemesi/araclar/sahne.js` içindeki `yuzYap` ile yontulur; göz kırpma ve ağız `kumas.gdshader` içinde (`konusan`, `agiz`). `arac/yuz_bak.gd` yüzlere yakından bakar.
 - `ana.hal` → `dunya.hal`: kurulan köyler, kış (`kar.gdshader`), bahar.
 - `dunya.gd`: dokuz harita (`kavakalti`, `meydan`, `magara`, `kamp`, `aldag`, `ulukaya`, `kizilova`, `payitaht`, `taht`), duvarlar (`kutular`, `kapi_yol`), ufuktaki dağlar (`dag.gdshader`) ve ortamlar (`ORT`), yağmur, şimşek, ateş.
 - `arac/`: `yap.gd` (tarayıcı denemesinden dışa aktarılan `ham.json` → Godot modelleri), `bak.gd` (ekran görüntüsü), `sim.gd` (savaş dengesi), `bolum1.gd` (bölümü kendi kendine oynar: `--fixed-fps 30 -s arac/bolum1.gd -- 0` at, `-- 1` orman), `bolum2.gd` (aynısı ikinci bölüm için), `bolum3.gd` (serbest dünya), `bolum4.gd` (`-- 0` koçbaşı, `-- 1` gece), `bolum5.gd` (`-- 0` Tilbe, `-- 1` Yamaç), `bolum6.gd` (`-- 0` beylik ve kazık, `-- 0 x` yalnız savaş, `-- 1` pusu), `bolum7.gd` (`-- 0`, `-- 1`), `hareket_bak.gd` (hareketleri kare kare gösterir), `ayak.gd` (ayağın kaymadığı hızı ölçer), `konusma_bak.gd` (konuşma kameraları), `kayit.gd` (deneme kaydı ayrı mı), `gecis.gd` ve `gecis5.gd` (serbest dünya ↔ 4. ve 5. bölüm), `yurume.gd` (yürürken kamera dönmesin), `index.html` (yayın sayfası).
@@ -24,7 +26,7 @@ Gövde, hareket, ev ve ağaçlar: Quaternius (CC0). Kıyafet, zırh ve işaretle
 - Kılıç: dokun hafif vuruş (rastgele değişir), basılı tut ağır vuruş. Yay: basılı tut, sürükleyip nişan al, bırak; kafadan vuruş 1,7 kat.
 - Kalkan önden gelen vuruşu ve oku keser. Can 5 saniye darbe almazsan yarıya kadar dolar.
 - Ölü düşmandan ok: okçudan 4, diğerlerinden 2, en çok 20.
-- At: kılıç, yay (gövde nişana döner) ve dörtnala ezme. Mızraklı atlıya 1,7 kat vurur.
+- At: kılıç, yay (gövde nişana döner) ve dörtnala ezme. Mızraklı atlıya 1,7 kat vurur. Atlılar biçip geçer, açılır, yeniden saldırır (`gec`); kahramanın atlı vuruşu hızla güçlenir.
 - Yay, kalkan ve binicilik duruşları `gorunus-denemesi/araclar/dok.js` içinde hesaplanıp dokuya yazılır; at da orada yumuşatılıp eyerlenir.
 
 - Adımlar hıza uyar (`ADIM`, `yurut`): yürüyüş, tempo, koşu. Yeni yürüyüş hareketi eklenince `ayak.gd` ile ölç.
@@ -55,4 +57,4 @@ Her ordu kılıçlı, mızraklı, okçu ve atlı birliklerinden oluşur (`Bolum`
 3. Dört bölümün ve serbest dünyanın taşınması (bitti)
 4. Kızılova yolu, Bey'in kurtarılması (bitti); kendi beyliğin ve Han'la bahar savaşı (bitti)
 5. Taht savaşı ve padişahlık (bitti)
-6. Cila (sırada): yüzler, ses, müzik, kayıt, telefon uygulaması
+6. Cila (yüzler, müzik ve sesler, atlı dövüş bitti; kalanlar): yüzler, ses, müzik, kayıt, telefon uygulaması

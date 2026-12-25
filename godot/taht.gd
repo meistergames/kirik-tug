@@ -271,6 +271,7 @@ func savas(dt: float) -> void:
 
 
 func sevin() -> void:
+	ana.cal("nara", 0, 0, 3)
 	for u in ana.ordu.l:
 		if u.tak == 0 and u.olu == 0 and not u.atl:
 			u.sabit = "Zafer_Loop"

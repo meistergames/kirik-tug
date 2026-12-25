@@ -60,6 +60,8 @@ class Er:
 	var itz := 0.0
 	var yat := 0.0  # dönüşte yana yatma
 	var ea := 0.0
+	var gec := 0.0  # atlı: biçip geçerken kalan süre
+	var gy := 0.0
 	var sivil := false  # dövüşmez, yalnız peşten gelir
 	var sur := false  # sur üstünde, yerinden oynamaz
 
@@ -125,6 +127,7 @@ var ceset: Array[Er] = []
 var hik := false
 var at_var := true
 var kume_s: MultiMesh
+var kumas_m: ShaderMaterial
 var kume_p: MultiMesh  # padişah kaftanı
 var kume_d: MultiMesh  # düşman kaftanı
 var kume_t: MultiMesh
@@ -170,6 +173,7 @@ func _ready() -> void:
 		kume[t] = []
 		for L in 3:
 			kume[t].append(kur_kume(load("res://model/%s%d.res" % [t, L if ResourceLoader.exists("res://model/%s%d.res" % [t, L]) else 1]), m, EN, L < 2))
+	kumas_m = m[0]
 	kume_h = kur_kume(load("res://model/kahraman0.res"), m, 1, true)
 	kume_s = kur_kume(load("res://model/kahramanS0.res"), m, 1, true)
 	kume_d = kur_kume(load("res://model/kilik0.res"), m, 1, true)
@@ -673,6 +677,8 @@ func oldur(u: Er) -> void:
 	if u.atl:
 		at_kl(u, "Death")
 	ana.cal("darbe%d" % (randi() % 2), u.x, u.z)
+	ana.cal("dusme", u.x, u.z, -2)
+	ana.cal("kisneme" if u.atl and randf() < 0.5 else "inilti", u.x, u.z, -3)
 	if u.kacti:
 		return
 	u.b.mor -= 105.0 / u.b.n
@@ -695,7 +701,7 @@ func kahraman_vurdu() -> int:
 		var d := sqrt(x * x + z * z)
 		var on := (x * sin(h.a) + z * cos(h.a)) / maxf(d, 0.01)
 		if d < (3.3 if ana.atli else (2.8 if ana.agir else 2.5)) and (d < 0.6 or on > (-0.35 if ana.atli else 0.25)):
-			var g: float = ana.kG * (3.4 if not ana.atli else 4.4) * (2.0 if ana.agir else 1.0)
+			var g: float = ana.kG * (3.4 if not ana.atli else 3.2 + h.hz * 0.3) * (2.0 if ana.agir else 1.0)
 			if u.nobet:  # habersiz yakalanan tek vuruşta düşer
 				g = 99
 				u.sesiz = true
@@ -770,7 +776,7 @@ func adim(dt: float, savas: bool) -> void:
 		u.s += dt * u.hiz
 		u.mix = minf(1, u.mix + dt * 7)
 		if u.atl:
-			u.as_ += dt * (1.0 if u.hz < 5 else u.hz / 9.0)
+			u.as_ += dt * (clampf(u.hz / 6.1, 0.7, 1.75) if u.ak == "Run_Loop" else (clampf(u.hz / 1.1, 0.7, 2.4) if u.ak == "Walk_Loop" else 1.0))
 			u.amix = minf(1, u.amix + dt * 5)
 		if u.olu > 0:
 			u.olu += dt
@@ -833,12 +839,12 @@ func er_adim(u: Er, dt: float) -> void:
 		var t: float = KL[u.kl][2]
 		b.temas = 1.5
 		if u.atl:
-			u.hz = lerpf(u.hz, 1.5, 1 - exp(-dt * 3))
+			u.hz = lerpf(u.hz, 7.5 if u.gec > 0 else 1.5, 1 - exp(-dt * 3))
 			u.x += sin(u.a) * u.hz * dt
 			u.z += cos(u.a) * u.hz * dt
 		if not u.vr and u.s > t * 0.4:
 			u.vr = true
-			if g and Vector2(g.x - u.x, g.z - u.z).length() < (3.2 if u.atl or g.atl or (g == h and ana.atli) else 2.7):
+			if g and Vector2(g.x - u.x, g.z - u.z).length() < (3.9 if u.gec > 0 else (3.2 if u.atl or g.atl or (g == h and ana.atli) else 2.7)):
 				vur(u, g)
 		if u.s > t * 0.97:
 			u.hv = false
@@ -912,7 +918,7 @@ func git_yere(u: Er, x: float, z: float, v: float, dt: float) -> void:
 	u.x += sin(u.a) * u.hz * dt
 	u.z += cos(u.a) * u.hz * dt
 	if u.atl:
-		at_kl(u, "Run_Loop" if u.hz > 5 else "Walk_Loop")
+		at_kl(u, "Run_Loop" if u.hz > 3.4 else "Walk_Loop")
 		oyna(u, "At_Loop")
 	else:
 		yurut(u, u.hz)
@@ -948,6 +954,15 @@ func atli_adim(u: Er, g: Er, d: float, men: float, dt: float) -> void:
 							yarala(q, 4.5 if q.okcu else 3.0)
 	if u.olu > 0:
 		return
+	if u.gec > 0:  # durmadan geçer, açılır, döner
+		u.gec -= dt
+		git_yere(u, u.x + sin(u.gy) * 12, u.z + cos(u.gy) * 12, 9.6 * (1 - u.b.yor * 0.004), dt)
+		return
+	if u.hz > 5.5 and d < 5.2 and u.cd < 0:
+		saldir(u)
+		u.gy = atan2(g.x - u.x, g.z - u.z) + randf_range(-0.25, 0.25)
+		u.gec = randf_range(1.3, 2.0)
+		return
 	if d > men:
 		git_yere(u, g.x, g.z, (9.5 if d > 6 else 5.0) * (1 - u.b.yor * 0.004), dt)
 	else:
@@ -966,6 +981,8 @@ func yarala(g: Er, m: float) -> void:
 		oyna(g, ["Hit_Chest", "Hit_Head"][randi() % 2])
 		if m > 0:
 			ana.iz("kan", g, 1.2)
+			if randf() < 0.3:
+				ana.cal("inilti", g.x, g.z, -6)
 
 
 func at_kl(u: Er, k: String) -> void:
@@ -1177,7 +1194,7 @@ func ciz(k: Vector3, cy: float, _dt: float) -> void:
 			continue  # kameranın önünü kapatmasın
 		if d > 5 and (x * s + z * c) / d < (0.0 if ana.kmt.acik else 0.25):
 			continue
-		var L := 0 if d < 7 else (1 if d < 17 else 2)
+		var L := 0 if d < 6 else (1 if d < 16 else 2)
 		if u.atl:
 			var ma: MultiMesh = kume_at[L]
 			var j: int = say.get(ma, 0)
@@ -1339,7 +1356,7 @@ func ok_degdi(o: Ok, u: Er, y: float) -> void:
 			g *= 1.7
 			ana.haber("Tam kafadan!")
 		u.gor = zaman
-		ana.cal("darbe%d" % (randi() % 2), u.x, u.z, 3)
+		ana.cal("ok_sap", u.x, u.z, 4)
 		u.yn = atan2(h.x - u.x, h.z - u.z)
 	elif not u.okcu and not u.mz and randf() < 0.45:
 		ana.cal("celik%d" % (randi() % 3), u.x, u.z, -6)

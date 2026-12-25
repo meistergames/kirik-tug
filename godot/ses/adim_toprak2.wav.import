@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://d2rg4ur653j1w"
-path="res://.godot/imported/savur.wav-47623589f376bdef4430eb0f9bd56df9.sample"
+uid="uid://cmjfv03rl4al2"
+path="res://.godot/imported/adim_toprak2.wav-a06ebad75267bb37214088f46ed345f4.sample"
 
 [deps]
 
-source_file="res://ses/savur.wav"
-dest_files=["res://.godot/imported/savur.wav-47623589f376bdef4430eb0f9bd56df9.sample"]
+source_file="res://ses/adim_toprak2.wav"
+dest_files=["res://.godot/imported/adim_toprak2.wav-a06ebad75267bb37214088f46ed345f4.sample"]
 
 [params]
 

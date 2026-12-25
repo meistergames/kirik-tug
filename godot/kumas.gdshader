@@ -2,8 +2,16 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://kalabalik.gdshaderinc"
 uniform float doku = 1.0;
+uniform vec2 konusan = vec2(9999.0);  // konuşanın yeri
+uniform float agiz = 0.0;
+varying flat float kirp;
+const float BAS = 1.5687;
 void vertex() {
 	ham = VERTEX;
+	kirp = step(0.968, fract(TIME * 0.27 + fract(float(INSTANCE_ID) * 0.618)));
+	if (agiz > 0.0 && ham.y > BAS - 0.12 && distance(MODEL_MATRIX[3].xz, konusan) < 0.35 && ham.z > 0.02) {  // çene iner
+		VERTEX.y -= agiz * 0.0125 * smoothstep(BAS + 0.0475, BAS + 0.0445, ham.y) * (1.0 - 0.75 * smoothstep(0.018, 0.06, abs(ham.x))) * smoothstep(0.02, 0.07, ham.z);
+	}
 	mat4 m = poz(CUSTOM0, CUSTOM1, INSTANCE_CUSTOM.x);
 	if (INSTANCE_CUSTOM.z < 0.98) { m = m * INSTANCE_CUSTOM.z + poz(CUSTOM0, CUSTOM1, INSTANCE_CUSTOM.y) * (1.0 - INSTANCE_CUSTOM.z); }
 	VERTEX = (m * vec4(VERTEX, 1.0)).xyz;
@@ -21,7 +29,11 @@ void fragment() {
 	float dk = sin(ham.y * 520.0) * sin((ham.x + ham.z) * 520.0) * 0.07 + (hh(floor(ham * 46.0)) - 0.5) * 0.1;
 	vec3 rk = renk_ac(COLOR.rgb);
 	rk = mix(rk, sqrt(rk) * 0.42, 0.26);  // koyu kumaş ve deri simsiyah kalmasın
-	ALBEDO = rk * (0.97 + dk * doku);
+	float yz = smoothstep(BAS - 0.06, BAS - 0.02, ham.y) * step(length(vec2(ham.x / 0.1, (ham.z - 0.0) / 0.14)), 1.0);  // baş: dokuma izi yok
+	ALBEDO = rk * (0.97 + dk * doku * (1.0 - 0.85 * yz));
+	if (kirp > 0.5 && ham.z > 0.06 && abs(abs(ham.x) - 0.0315) < 0.0168 && abs(ham.y - BAS - 0.1265) < 0.0125) {
+		ALBEDO = vec3(0.36, 0.19, 0.11);
+	}
 	RIM = 0.35;
 	RIM_TINT = 0.6;
 	ROUGHNESS = 0.86;
