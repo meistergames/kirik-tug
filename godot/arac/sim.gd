@@ -7,7 +7,7 @@ func _process(_d) -> bool:
 	if n < 3: return false
 	for i in 8:
 		var w: int = [40, 60, 100, 100][i % 4]
-		if a.kart == null: a.menu()
+		a.bitti = false
 		a.secilen = w; a.savas(); a.git = Vector2.ZERO; a.kmt.emir("saldir"); var t := 0.0; var us := Time.get_ticks_usec(); var k := 0
 		while not a.bitti and t < 400:
 			if a.ordu.h.can > 0 and i < 4:

@@ -5,11 +5,17 @@ extends Node3D
 const ORDU := preload("res://ordu.gd")
 const DUNYA := preload("res://dunya.gd")
 const KOMUTA := preload("res://komuta.gd")
+const HIKAYE := preload("res://hikaye.gd")
 const YER := Vector2(0, -37)  # savaş alanının ortası
 
 var dunya: Node3D
 var ordu: Node3D
 var kmt: RefCounted
+var hik: Node
+var yay_var := true
+var tug := false
+var surun := false
+var yag := AudioStreamPlayer.new()
 var cam := Camera3D.new()
 var h: RefCounted  # kahraman
 var cy := 0.0
@@ -23,6 +29,7 @@ var vk := 0
 var sira := 0.0
 var vt := 0.0
 var uzak := 0.0
+var alcak := 0.0
 var vur_ok := false
 var kac_t := 0.0
 var son_yara := 9.0
@@ -66,8 +73,9 @@ var sesler: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
-	dunya = DUNYA.new()
-	add_child(dunya)
+	hik = HIKAYE.new()
+	hik.ana = self
+	add_child(hik)
 	ordu = ORDU.new()
 	ordu.ana = self
 	kmt = KOMUTA.new()
@@ -77,7 +85,7 @@ func _ready() -> void:
 	cam.near = 0.1
 	cam.far = 420
 	add_child(cam)
-	for a in ["celik0", "celik1", "celik2", "darbe0", "darbe1", "savur", "yay", "nal", "boru"]:
+	for a in ["celik0", "celik1", "celik2", "darbe0", "darbe1", "savur", "yay", "nal", "boru", "gok"]:
 		ses[a] = load("res://ses/%s.wav" % a)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
@@ -87,9 +95,50 @@ func _ready() -> void:
 	arayuz()
 	get_viewport().size_changed.connect(boyut)
 	boyut()
-	ordu.kur(60)
-	h = ordu.h
+	hik.kur()
+	yag.stream = load("res://ses/yagmur.wav")
+	yag.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	yag.stream.loop_end = int(yag.stream.get_length() * yag.stream.mix_rate)
+	yag.volume_db = -16
+	add_child(yag)
 	menu()
+
+
+func harita(ad: String) -> void:
+	if dunya and dunya.harita == ad:
+		return
+	if dunya:
+		dunya.queue_free()
+	dunya = DUNYA.new()
+	dunya.harita = ad
+	add_child(dunya)
+
+
+func sifirla() -> void:
+	git = Vector2.ZERO
+	parmak.clear()
+	geriyor = false
+	kalkan = false
+	ger = 0
+	basili = 0
+	if h:
+		h.hz = 0
+
+
+func hazirla(x: float, z: float, a: float) -> void:
+	kart_kapat()
+	ordu.temizle(x, z)
+	h = ordu.h
+	h.a = a
+	cy = a
+	cp = 0.16
+	savas_sifirla()
+
+
+func kart_kapat() -> void:
+	if kart:
+		kart.queue_free()
+		kart = null
 
 
 func cal(ad: String, x := 0.0, z := 0.0, guc := 0.0) -> void:
@@ -199,6 +248,8 @@ func at_yer() -> Vector2:
 
 
 func at_yakin() -> bool:
+	if hik.acik and (not hik.at_izin or hik.as_ == 6 and atli or not ordu.at_var):
+		return false
 	return atli or Vector2(ordu.ax - h.x, ordu.az - h.z).length() < 3.6
 
 
@@ -248,26 +299,19 @@ func toz_kur() -> void:
 
 
 func ciz_canlar() -> void:
-	if h == null or not basla:
+	if h == null or not basla or (hik.acik and hik.don):
 		return
 	var f := tema.default_font
 	canlar.draw_rect(Rect2(16, 16, 190, 12), Color(0, 0, 0, 0.5))
 	canlar.draw_rect(Rect2(18, 18, 186 * clampf(h.can / 100.0, 0, 1), 8), Color("#c23a3a"))
-	# iki ordunun kalan gücü
-	var o := 342.0
-	var m: int = ordu.mavi
-	var k: int = ordu.kizil
-	canlar.draw_rect(Rect2(o - 122, 16, 244, 10), Color(0, 0, 0, 0.5))
-	var g := 240.0 * m / maxf(1, m + k)
-	canlar.draw_rect(Rect2(o - 120, 18, g, 6), Color("#5c8fc0"))
-	canlar.draw_rect(Rect2(o - 120 + g, 18, 240 - g, 6), Color("#a8483a"))
-	canlar.draw_string_outline(f, Vector2(o - 120, 44), "Aldağ %d" % m, HORIZONTAL_ALIGNMENT_LEFT, 120, 14, 4, Color(0, 0, 0, 0.55))
-	canlar.draw_string(f, Vector2(o - 120, 44), "Aldağ %d" % m, HORIZONTAL_ALIGNMENT_LEFT, 120, 14)
-	canlar.draw_string_outline(f, Vector2(o, 44), "Kızılova %d" % k, HORIZONTAL_ALIGNMENT_RIGHT, 120, 14, 4, Color(0, 0, 0, 0.55))
-	canlar.draw_string(f, Vector2(o, 44), "Kızılova %d" % k, HORIZONTAL_ALIGNMENT_RIGHT, 120, 14)
-	if bitti:
+	if hik.acik:
+		hik.ciz(canlar, f)
+	else:
+		ordu_cubugu(f)
+	if bitti or hik.don:
 		return
-	kmt.ciz(canlar, f)
+	if not hik.acik:
+		kmt.ciz(canlar, f)
 	if duyuru_t > 0:
 		var a := minf(1, duyuru_t * 2)
 		canlar.draw_string_outline(f, Vector2(kok.size.x / 2 - 150, 92), duyuru, HORIZONTAL_ALIGNMENT_CENTER, 300, 17, 5, Color(0, 0, 0, 0.5 * a))
@@ -275,8 +319,16 @@ func ciz_canlar() -> void:
 	if kmt.acik:
 		return
 	var koyu := Color(0.2, 0.14, 0.16, 0.7)
+	if hik.etk_yakin():
+		var r := Rect2(at_yer() - Vector2(62, 18), Vector2(124, 38))
+		canlar.draw_style_box(kutu(Color("#c79a4a"), 19, 0), r)
+		canlar.draw_string(f, r.position + Vector2(0, 25), hik.etk.ad, HORIZONTAL_ALIGNMENT_CENTER, 124, 15, Color("#2a1a20"))
 	var dl := [[vur_yer(), 46.0, "Vur" if silah == "kilic" else ("Bırak" if geriyor else "Ger"), Color(0.68, 0.15, 0.17, 0.85)], [silah_yer(), 32.0, "Yay" if silah == "kilic" else "Kılıç", koyu]]
-	if not atli:
+	if surun or silah == "yok":
+		dl = []
+	elif not yay_var:
+		dl.pop_back()
+	if not atli and not surun and silah != "yok":
 		dl.append([kac_yer(), 32.0, "Sıyrıl", koyu])
 		if silah == "kilic":
 			dl.append([kalkan_yer(), 36.0, "Kalkan", Color(0.42, 0.3, 0.2, 0.9) if kalkan else koyu])
@@ -301,9 +353,22 @@ func ciz_canlar() -> void:
 		canlar.draw_rect(Rect2(Vector2.ZERO, kok.size), Color(0.5, 0, 0, 0.16 * (1.0 - h.can / 35.0) + 0.04))
 
 
+func ordu_cubugu(f: Font) -> void:  # iki ordunun kalan gücü
+	var o := 342.0
+	var m: int = ordu.mavi
+	var k: int = ordu.kizil
+	canlar.draw_rect(Rect2(o - 122, 16, 244, 10), Color(0, 0, 0, 0.5))
+	var g := 240.0 * m / maxf(1, m + k)
+	canlar.draw_rect(Rect2(o - 120, 18, g, 6), Color("#5c8fc0"))
+	canlar.draw_rect(Rect2(o - 120 + g, 18, 240 - g, 6), Color("#a8483a"))
+	canlar.draw_string_outline(f, Vector2(o - 120, 44), "Aldağ %d" % m, HORIZONTAL_ALIGNMENT_LEFT, 120, 14, 4, Color(0, 0, 0, 0.55))
+	canlar.draw_string(f, Vector2(o - 120, 44), "Aldağ %d" % m, HORIZONTAL_ALIGNMENT_LEFT, 120, 14)
+	canlar.draw_string_outline(f, Vector2(o, 44), "Kızılova %d" % k, HORIZONTAL_ALIGNMENT_RIGHT, 120, 14, 4, Color(0, 0, 0, 0.55))
+	canlar.draw_string(f, Vector2(o, 44), "Kızılova %d" % k, HORIZONTAL_ALIGNMENT_RIGHT, 120, 14)
+
+
 func kart_ac() -> VBoxContainer:
-	if kart:
-		kart.queue_free()
+	kart_kapat()
 	var orta := CenterContainer.new()
 	kart = PanelContainer.new()
 	kart.add_theme_stylebox_override("panel", kutu(Color(0.165, 0.102, 0.125, 0.94), 8, 18))
@@ -316,12 +381,56 @@ func kart_ac() -> VBoxContainer:
 	kart.tree_exited.connect(orta.queue_free)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 9)
-	v.custom_minimum_size.x = 380
+	v.custom_minimum_size.x = 340
 	kart.add_child(v)
 	return v
 
 
-func menu() -> void:
+func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPadişahlığa uzanan yol.") -> void:
+	hik.kapat()
+	if hik.perde.modulate.a > 0.01:
+		create_tween().tween_property(hik.perde, "modulate:a", 0.0, 0.8)
+	harita("meydan")
+	dunya.ortam("firtina" if bas == "Kırık Tuğ" else "safak")
+	ordu.temizle(0, -30)
+	h = ordu.h
+	h.a = 0.4
+	h.kl = "Surun_Loop"
+	h.hiz = 0.0
+	surun = true
+	silah = "yok"
+	tug = false
+	atli = false
+	basla = false
+	bitti = false
+	ordu.at_var = false
+	hik.meydan_kur(Vector2(0, -30))
+	cy = 0.4
+	var v := kart_ac()
+	v.add_child(yazi(bas, 36, true))
+	var a := yazi(m, 15)
+	a.modulate.a = 0.85
+	v.add_child(a)
+	var n: int = hik.al("n", 0)
+	if n > 1:
+		v.add_child(dugme("Hikâyeye devam et", func():
+			kart_kapat()
+			hik.kara("", func(): hik.basla(n), 0.3), Color("#b3202a")))
+	v.add_child(dugme("Birinci bölüm: Meydandan Sonra", func():
+		kart_kapat()
+		hik.kara("", func(): hik.basla(1), 0.1), Color("#b3202a") if n <= 1 else Color("#4a3338")))
+	v.add_child(dugme("Savaş alanı ve komuta", savas_menu))
+
+
+func savas_menu() -> void:
+	hik.kapat()
+	basla = false
+	surun = false
+	silah = "kilic"
+	tug = false
+	harita("kavakalti")
+	ordu.kur(60)
+	h = ordu.h
 	var v := kart_ac()
 	v.add_child(yazi("Kavakaltı önünde savaş", 28, true))
 	var a := yazi("Solda sürükle: yürü. Sağda sürükle: bak.\nKılıçta basılı tut: ağır vuruş. Yayda basılı tut, sürükle, bırak.\nAtın yanında: Bin. Sağ üstte emirler ve Komuta." if DisplayServer.is_touchscreen_available() else "WASD yürü, sol tuş vur, sağ tuş kalkan, boşluk sıyrıl.\nQ yay, basılı tut ve bırak. F ata bin. 1 2 3 emir, C komuta.", 14)
@@ -346,15 +455,28 @@ func menu() -> void:
 		gece_d.text = "Gece savaşı" if not dunya.gece else "Akşam savaşı")
 	v.add_child(gece_d)
 	v.add_child(dugme("Savaşa gir", savas, Color("#b3202a")))
+	v.add_child(dugme("Ana menü", menu))
 
 
 func savas() -> void:
-	kart.queue_free()
-	kart = null
+	kart_kapat()
+	hik.kapat()
+	var gk: bool = dunya.gece
+	harita("kavakalti")
+	dunya.isik(gk)
 	ordu.kur(secilen)
 	h = ordu.h
 	cy = 0
 	cp = 0.16
+	yay_var = true
+	tug = false
+	surun = false
+	savas_sifirla()
+	haber("Askerlerin emir bekliyor")
+	duyuru_t = 3.0
+
+
+func savas_sifirla() -> void:
 	basla = true
 	kmt.acik = false
 	dunya.uzak_bak(false)
@@ -377,14 +499,15 @@ func savas() -> void:
 	kare.clear()
 	git = Vector2.ZERO
 	parmak.clear()
-	haber("Askerlerin emir bekliyor")
-	duyuru_t = 3.0
 
 
 func bitir(kazandi: bool) -> void:
 	if bitti:
 		return
 	bitti = true
+	if hik.acik:
+		hik.oldu()
+		return
 	if kmt.acik:
 		kmt.ac(false)
 	await get_tree().create_timer(2.2).timeout
@@ -404,14 +527,17 @@ func bitir(kazandi: bool) -> void:
 		var e := yazi("40 ve üstü akıcıdır. Görüntü keskinliği %%%d%s." % [round(100 * get_viewport().scaling_3d_scale / olcek), "" if golge else ", gölgeler kapandı"], 13)
 		e.modulate.a = 0.75
 		v.add_child(e)
-	v.add_child(dugme("Yeniden savaş", menu, Color("#b3202a")))
+	v.add_child(dugme("Yeniden savaş", savas_menu, Color("#b3202a")))
+	v.add_child(dugme("Ana menü", menu))
 
 
 # ---------- giriş ----------
 func _input(e: InputEvent) -> void:
-	if not basla or bitti:
+	if not basla or bitti or hik.don:
 		return
-	if e is InputEventKey and e.pressed and not e.echo:
+	if e is InputEventKey and hik.acik and e.pressed and not e.echo and e.physical_keycode == KEY_E:
+		hik.etk_yap()
+	if e is InputEventKey and not hik.acik and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_C, KEY_TAB: kmt.ac(not kmt.acik)
 			KEY_1: kmt.emir("saldir")
@@ -423,14 +549,18 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		var p := ic(e.position)
 		if e.pressed:
-			if kmt.dugme_bas(p):
+			if not hik.acik and kmt.dugme_bas(p):
 				pass
+			elif hik.etk_yakin() and p.distance_to(at_yer()) < 62:
+				hik.etk_yap()
+			elif hik.acik and (surun or silah == "yok") and p.x > kok.size.x * 0.45:
+				parmak[e.index] = {r = "b", b = p, s = p}
 			elif p.distance_to(vur_yer()) < 52:
 				parmak[e.index] = {r = "v", b = p, s = p}
 				bas()
 			elif not atli and p.distance_to(kac_yer()) < 40:
 				siyril()
-			elif p.distance_to(silah_yer()) < 38:
+			elif yay_var and p.distance_to(silah_yer()) < 38:
 				silah_deg()
 			elif not atli and silah == "kilic" and p.distance_to(kalkan_yer()) < 44:
 				parmak[e.index] = {r = "k", b = p, s = p}
@@ -455,14 +585,16 @@ func _input(e: InputEvent) -> void:
 			git = ((p - q.b) / 44.0).limit_length(1.0) * Vector2(1, -1)
 		else:
 			cy -= (p.x - q.s.x) * 0.0052
+			hik.bakis += absf(p.x - q.s.x) * 0.0052
 			cp = clampf(cp + (p.y - q.s.y) * 0.0045, -0.2, 0.8)
 		q.s = p
 	elif e is InputEventMouse and e.device != InputEvent.DEVICE_ID_EMULATION:
 		if e is InputEventMouseMotion:
 			cy -= e.relative.x * 0.003 / kok.scale.x
+			hik.bakis += absf(e.relative.x) * 0.003
 			cp = clampf(cp + e.relative.y * 0.003 / kok.scale.x, -0.2, 0.8)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
-			if e.pressed and kmt.dugme_bas(ic(e.position)):
+			if e.pressed and not hik.acik and kmt.dugme_bas(ic(e.position)):
 				pass
 			elif e.pressed:
 				bas()
@@ -478,6 +610,8 @@ func _input(e: InputEvent) -> void:
 
 
 func bas() -> void:
+	if silah == "yok" or surun:
+		return
 	basili = 0.0001
 	if silah == "kilic":
 		vurus()
@@ -498,7 +632,7 @@ func birak() -> void:
 
 
 func silah_deg() -> void:
-	if h.can <= 0 or kac_t > 0:
+	if h.can <= 0 or kac_t > 0 or not yay_var or silah == "yok":
 		return
 	silah = "yay" if silah == "kilic" else "kilic"
 	kalkan = false
@@ -597,7 +731,7 @@ func vurus(ag := false) -> void:
 
 
 func siyril() -> void:
-	if h.can <= 0 or kac_t > 0 or atli:
+	if h.can <= 0 or kac_t > 0 or atli or surun or silah == "yok":
 		return
 	kalkan = false
 	geriyor = false
@@ -650,9 +784,15 @@ func _process(ham_dt: float) -> void:
 	var dt := minf(0.05, ham_dt)
 	if h == null:
 		return
+	if hik.acik:
+		hik.adim(dt)
+	elif not basla and surun:
+		cy += dt * 0.05
 	if basla:
 		kahraman(dt)
-	ordu.adim(dt, basla)
+	ordu.adim(dt, basla and not hik.don)
+	if dunya.yagmur.visible != yag.playing:
+		yag.playing = dunya.yagmur.visible
 	toz.emitting = atli and h.hz > 5
 	toz_t = toz_t + dt if toz.emitting else 0.0
 	toz.visible = toz_t > 0.15 or (toz.visible and not toz.emitting)
@@ -687,6 +827,23 @@ func kahraman(dt: float) -> void:
 		y = 0
 		l = 0
 		savun()
+	if Input.is_physical_key_pressed(KEY_SHIFT):
+		l *= 0.5
+	if hik.don or hik.kalkt > 0:
+		l = 0
+	if surun:
+		h.hz = lerpf(h.hz, l * 1.25, 1 - exp(-dt * 5))
+		if l > 0.1:
+			h.a += angle_difference(h.a, yonu(x, y)) * (1 - exp(-dt * 3))
+		ordu.oyna(h, "Surun_Loop")
+		h.hiz = h.hz * 1.15
+		h.x += sin(h.a) * h.hz * dt
+		h.z += cos(h.a) * h.hz * dt
+		duyuru_t -= dt
+		dunya.carp(h)
+		return
+	if hik.kalkt > 0:
+		return
 	if bitti:
 		l = 0
 		geriyor = false
@@ -734,7 +891,8 @@ func kahraman(dt: float) -> void:
 			elif kalkan:
 				ordu.oyna(h, "Kalkan_Yuru_Loop" if h.hz > 0.3 else "Kalkan_Loop")
 			else:
-				ordu.oyna(h, "Jog_Fwd_Loop" if h.hz > 3.2 else ("Walk_Loop" if h.hz > 0.3 else ("Idle_Shield_Loop" if silah == "kilic" else "Idle_Loop")))
+				var egil: bool = hik.acik and l > 0.1 and h.hz <= 3.2 and hik.fark_var()
+				ordu.oyna(h, "Crouch_Fwd_Loop" if egil else "Jog_Fwd_Loop" if h.hz > 3.2 else ("Walk_Loop" if h.hz > 0.3 else ("Idle_Shield_Loop" if silah == "kilic" else "Idle_Loop")))
 	# nişanda ve kalkan arkasında yana da yürünür
 	var yn: float = yonu(x, y) if (geriyor or kalkan) and l > 0.1 else h.a
 	h.x += sin(yn) * h.hz * dt
@@ -839,9 +997,14 @@ func kamera(dt: float) -> void:
 	yak = lerpf(yak, 1.0 if geriyor else 0.0, 1 - exp(-dt * 8))
 	var at := 1.0 if atli else 0.0
 	uzak = lerpf(uzak, at, 1 - exp(-dt * 4))
-	var bas := Vector3(h.x, dunya.yer(h.x, h.z) + 1.5 + uzak * 0.95 + yak * 0.12, h.z) + sag * lerpf(0.55, 0.72, yak)
-	var p: Vector3 = bas - f * lerpf(cd + uzak * 2.0, 2.3 + uzak * 1.4, yak)
+	alcak = lerpf(alcak, 1.0 if surun else 0.0, 1 - exp(-dt * 2.5))
+	var ic_ := 1.0 if dunya.harita == "magara" else 0.0
+	var bas := Vector3(h.x, dunya.yer(h.x, h.z) + 1.5 - alcak * 0.75 + uzak * 0.95 + yak * 0.12, h.z) + sag * lerpf(0.55, 0.72, yak)
+	var p: Vector3 = bas - f * lerpf(cd + uzak * 2.0 - alcak * 0.9 - ic_ * 1.5, 2.3 + uzak * 1.4, yak)
 	p.y = maxf(p.y, dunya.yer(p.x, p.z) + 0.35)
+	if ic_ > 0:
+		var g := Vector2(p.x, p.z).limit_length(6.6)
+		p = Vector3(g.x, minf(p.y, 3.0), g.y)
 	if sarsinti > 0:
 		p += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * sarsinti * 0.3
 	kamera_koy(p, f, sag)
