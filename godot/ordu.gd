@@ -55,6 +55,7 @@ class Er:
 	var kj := -1
 	var odul := false
 	var avci := false
+	var sivil := false  # dövüşmez, yalnız peşten gelir
 	var sur := false  # sur üstünde, yerinden oynamaz
 
 
@@ -119,6 +120,7 @@ var ceset: Array[Er] = []
 var hik := false
 var at_var := true
 var kume_s: MultiMesh
+var kume_d: MultiMesh  # düşman kaftanı
 var kume_t: MultiMesh
 var mavi := 0
 var kizil := 0
@@ -158,12 +160,13 @@ func _ready() -> void:
 		q.shader = load("res://%s.gdshader" % s)
 		q.set_shader_parameter("hareket", tx)
 		m.append(q)
-	for t in TUR + ["tilbe", "borucu", "nine", "demir", "yamac", "elcin", "kanca", "alagun", "koylu", "koyluM", "koyluK"]:
+	for t in TUR + ["tilbe", "borucu", "nine", "demir", "yamac", "elcin", "kanca", "alagun", "bey", "togrul", "han", "koylu", "koyluM", "koyluK"]:
 		kume[t] = []
 		for L in 3:
 			kume[t].append(kur_kume(load("res://model/%s%d.res" % [t, L if ResourceLoader.exists("res://model/%s%d.res" % [t, L]) else 1]), m, EN, L < 2))
 	kume_h = kur_kume(load("res://model/kahraman0.res"), m, 1, true)
 	kume_s = kur_kume(load("res://model/kahramanS0.res"), m, 1, true)
+	kume_d = kur_kume(load("res://model/kilik0.res"), m, 1, true)
 	kume_t = kur_kume(load("res://model/tugS0.res"), m, 1, true)
 	kume_y = kur_kume(load("res://model/kahramanY0.res"), m, 1, true)
 	var am: ShaderMaterial = m[0].duplicate()
@@ -402,9 +405,10 @@ func nobetci(u: Er, dt: float) -> void:
 	var d := sqrt(dx * dx + dz * dz)
 	var v: float = h.hz
 	var fa := angle_difference(u.a, atan2(dx, dz))
-	var m := u.gor_m * (0.62 if v < 3.3 else 1.0)
+	var kl: bool = ana.kilik == 1 and ana.vt <= 0 and not ana.kalkan  # kılıkta yalnız dibine sokulan tanınır
+	var m := u.gor_m * (0.34 if kl else (0.62 if v < 3.3 else 1.0))
 	var g := d < m and absf(fa) < 1.0
-	var s := d < (8.5 if v > 3.3 else (2.4 if v > 1 else 1.0))
+	var s := d < 1.1 if kl else d < (8.5 if v > 3.3 else (2.4 if v > 1 else 1.0))
 	u.far = clampf(u.far + dt * (1.7 - d / m if g else (0.9 if s else -0.35)), 0, 1)
 	if s and not g and u.far > 0.25:
 		dur(u, u.a + fa * 0.5, dt * 0.3)
@@ -747,6 +751,8 @@ func adim(dt: float, savas: bool) -> void:
 				ev_carp(u)
 			if ana.dunya.kutular.size() and not u.sur and u.sabit == "":
 				ana.dunya.kutu_carp(u, 0.8 if u.atl else 0.45)
+			if ana.dunya.harita == "kizilova" and not u.sur and u.sabit == "":
+				ana.dunya.gecit_carp(u)
 		elif u.sabit == "" and u.kl in ["Jog_Fwd_Loop", "Sprint_Loop", "Walk_Loop"]:
 			dur(u, u.a, dt)
 		elif u.sabit != "" and u.kl != u.sabit:
@@ -782,7 +788,7 @@ func er_adim(u: Er, dt: float) -> void:
 	if u.rt < 0 or (u.h and (u.h.olu > 0 or u.h.can <= 0 or u.h.kacti)):
 		u.rt = 0.4 + randf() * 0.3
 		hedef(u)
-	var g := u.h
+	var g: Er = null if u.sivil else u.h
 	if u.sur:
 		u.hiz = 1.0
 		if g and Vector2(g.x - u.x, g.z - u.z).length() < 34:
@@ -1091,9 +1097,12 @@ func ciz(k: Vector3, cy: float, _dt: float) -> void:
 	kume_h.visible_instance_count = 0
 	kume_y.visible_instance_count = 0
 	kume_s.visible_instance_count = 0
+	kume_d.visible_instance_count = 0
 	kume_t.visible_instance_count = 0
 	if ana.silah == "yok":
 		kh = kume_s
+	if ana.kilik:
+		kh = kume_d
 	if ana.tug:
 		yaz(buf[kume_t], 0, h)
 		kume_t.buffer = buf[kume_t]

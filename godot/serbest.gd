@@ -14,7 +14,7 @@ const ERM := Vector2(5.5, -21)
 const DEM := Vector2(-5.6, -17.5)
 const TUG := Vector2(0, -1.2)
 const KUZ := Vector2(-4, 104)
-const RUT := [[0, "Kaçak", 3], [40, "Çete reisi", 10], [120, "Bey", 20], [200, "Komutan", 30]]
+const RUT := [[0, "Kaçak", 3], [40, "Çete reisi", 10], [120, "Bey", 20], [200, "Komutan", 30], [300, "Aldağ Beyi", 40]]
 const TUR := ["kilic", "mizrak", "okcu"]
 const ERAD := {kilic = "Kılıçlı", mizrak = "Mızraklı", okcu = "Okçu"}
 const ERT := {kilic = "kilicli", mizrak = "mizrakli", okcu = "okcu"}
@@ -129,6 +129,8 @@ func kur() -> void:
 	hk.esya_koy("e_ors", DEM.x - 1.2, DEM.y - 0.2, 0, Basis(Vector3.UP, 0.5))
 	# köylüler
 	nine = kisi("nine", NINE, -2.6, "Idle_Loop")
+	if D.g >= 7:
+		kisi("bey", NINE + Vector2(1.7, 0.5), -2.9, "Idle_Talking_Loop")
 	kisi("demir", DEM, 1.4, "Idle_Loop").boy = 1.16
 	kisi("kilicli", ERM, -2.2, "Idle_Shield_Loop")
 	kisi("koylu", Vector2(-5, 6.5), 1.9, "Idle_Talking_Loop")
@@ -452,7 +454,11 @@ func simdiki() -> Array:
 		for q in hazirlik():
 			if not q[1]:
 				return [q[2], q[3]]
-	return ["Ulukaya’ya yürü: kuzey yolu", KUZ] if D.g == 5 else ["Bölge senin. Kızılova yolu yakında", null]
+	if D.g == 6 and er_say() < 12:
+		return ["Kızılova seferi için asker topla (%d/12)" % er_say(), ERM]
+	if D.g < 7:
+		return ["Ulukaya’ya yürü: kuzey yolu" if D.g == 5 else "Kızılova seferine çık: kuzey yolu", KUZ]
+	return ["Bahara hazırlan. Han’ın ordusu 6. bölümde", null]
 
 
 func etkiler(p: Vector2) -> Array:  # yakındaki etkileşim
@@ -463,6 +469,10 @@ func etkiler(p: Vector2) -> Array:  # yakındaki etkileşim
 		return [KUZ, "Kuşatmayı başlat", func():
 			kaydet()
 			hk.kara("Ordun kuzeye yürüdü.", func(): hk.basla(30), 1.6)]
+	if D.g == 6 and p.distance_to(KUZ) < 5 and er_say() >= 12:
+		return [KUZ, "Sefere çık", func():
+			kaydet()
+			hk.kara("Ordun Kızılova’ya yürüdü.", func(): hk.basla(40), 1.6)]
 	for i in 3:
 		var s: Vector2 = KAMP[i].p + Vector2(1.8, 2.4)
 		if D.kamp[i] and not D.al[i] and p.distance_to(s) < 2.6:

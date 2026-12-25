@@ -57,6 +57,7 @@ var emirli := false  # yoldaşlara emir düğmeleri
 var b2: RefCounted
 var d3: RefCounted
 var k4: RefCounted
+var k5: RefCounted
 var boss = null  # üstte can çubuğu görünen reis
 
 
@@ -70,6 +71,9 @@ func kur() -> void:
 	k4 = load("res://kale.gd").new()
 	k4.hk = self
 	k4.ana = ana
+	k5 = load("res://kizilova.gd").new()
+	k5.hk = self
+	k5.ana = ana
 	cfg.load(KAYIT)
 	gor = cfg.get_value("oyun", "ipucu", {})
 	perde.color = Color(0.03, 0.02, 0.04)
@@ -254,6 +258,8 @@ func kapat() -> void:
 	ana.zG = 1.0
 	emirli = false
 	boss = null
+	ana.kilik = 0
+	ana.atli = false
 	acik = false
 	don = false
 	isler.clear()
@@ -342,6 +348,9 @@ func basla(s: int) -> void:
 	at_sec = al("at")
 	sargi = al("sargi")
 	tuggos = al("tuggos")
+	if s >= 40:
+		k5.kur(s)
+		return
 	if s >= 30:
 		k4.kur(s)
 		return
@@ -594,6 +603,9 @@ func adim(dt: float) -> void:
 		kalkt -= dt
 		if kalkt <= 0:
 			s3()
+		return
+	if as_ >= 40:
+		k5.adim(dt)
 		return
 	if as_ >= 30:
 		k4.adim(dt)

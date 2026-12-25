@@ -1,6 +1,6 @@
 # Kırık Tuğ · Godot sürümü
 
-Godot 4.8, Compatibility çizicisi. Güncel oyun bu: dört bölüm, serbest dünya ve savaş alanı. Üst klasördeki `index.html` eski tarayıcı sürümü.
+Godot 4.8, Compatibility çizicisi. Güncel oyun bu: beş bölüm, serbest dünya ve savaş alanı. Üst klasördeki `index.html` eski tarayıcı sürümü.
 
 - `ana.gd`: giriş (dokunmatik, klavye, fare), kamera, kahraman, arayüz, kare/sn ölçümü. Telefon dik tutulursa kamera ve arayüz yan döner.
 - `ordu.gd`: askerler. MultiMesh ile topluca çizilir, hareketler `model/hareket.res` dokusundan `kalabalik.gdshaderinc` ile okunur, uzaktakiler sade modele geçer.
@@ -9,8 +9,9 @@ Godot 4.8, Compatibility çizicisi. Güncel oyun bu: dört bölüm, serbest dün
 - `bolum2.gd`: ikinci bölüm (sahne 10 köy, 11 kamp, 12 hazırlık, 13 savunma).
 - `serbest.gd`: üçüncü bölüm, açık dünya (sahne 20): çeteler, hazineler, nam ve rütbe, er meydanı, demirci, gönüllüler, gün döngüsü, harita. Kayıt `dunya/D`.
 - `kale.gd`: dördüncü bölüm, Ulukaya kuşatması (sahne 30 karar, 31 koçbaşı, 32 gece, 33 avlu, 34 Alagün). Menüden başlatılırsa deneme ordusu verilir ve kayda işlenmez.
-- `dunya.gd`: altı harita (`kavakalti`, `meydan`, `magara`, `kamp`, `aldag`, `ulukaya`), duvarlar (`kutular`, `kapi_yol`), ufuktaki dağlar (`dag.gdshader`) ve ortamlar (`ORT`), yağmur, şimşek, ateş.
-- `arac/`: `yap.gd` (tarayıcı denemesinden dışa aktarılan `ham.json` → Godot modelleri), `bak.gd` (ekran görüntüsü), `sim.gd` (savaş dengesi), `bolum1.gd` (bölümü kendi kendine oynar: `--fixed-fps 30 -s arac/bolum1.gd -- 0` at, `-- 1` orman), `bolum2.gd` (aynısı ikinci bölüm için), `bolum3.gd` (serbest dünya), `bolum4.gd` (`-- 0` koçbaşı, `-- 1` gece), `gecis.gd` (serbest dünya ↔ kuşatma), `yurume.gd` (yürürken kamera dönmesin), `index.html` (yayın sayfası).
+- `kizilova.gd`: beşinci bölüm, Kızılova yolu (sahne 40 geçit, 41 ordugâha kılıkla sızma, 42 zindan, 43 Bey'le atlı kaçış, 44 geçit savunması). `ana.kilik`: 1 düşman kılığında, 2 tanındı.
+- `dunya.gd`: yedi harita (`kavakalti`, `meydan`, `magara`, `kamp`, `aldag`, `ulukaya`, `kizilova`), duvarlar (`kutular`, `kapi_yol`), ufuktaki dağlar (`dag.gdshader`) ve ortamlar (`ORT`), yağmur, şimşek, ateş.
+- `arac/`: `yap.gd` (tarayıcı denemesinden dışa aktarılan `ham.json` → Godot modelleri), `bak.gd` (ekran görüntüsü), `sim.gd` (savaş dengesi), `bolum1.gd` (bölümü kendi kendine oynar: `--fixed-fps 30 -s arac/bolum1.gd -- 0` at, `-- 1` orman), `bolum2.gd` (aynısı ikinci bölüm için), `bolum3.gd` (serbest dünya), `bolum4.gd` (`-- 0` koçbaşı, `-- 1` gece), `bolum5.gd` (`-- 0` Tilbe, `-- 1` Yamaç), `gecis.gd` ve `gecis5.gd` (serbest dünya ↔ 4. ve 5. bölüm), `yurume.gd` (yürürken kamera dönmesin), `index.html` (yayın sayfası).
 - Çıktı: `godot --headless --export-release Web` (iş parçacıksız web şablonu).
 
 Gövde, hareket, ev ve ağaçlar: Quaternius (CC0). Kıyafet, zırh ve işaretler bu oyuna özgü. Yazı tipleri: Alegreya, Inter (SIL OFL). Sesler kodla üretildi.
@@ -41,6 +42,6 @@ Her ordu kılıçlı, mızraklı, okçu ve atlı birliklerinden oluşur (`Bolum`
 1. Kılıç, yay, kalkan, at, kalabalık savaş (bitti)
 2. Komutan modu (bitti, geri bildirim bekleniyor)
 3. Dört bölümün ve serbest dünyanın taşınması (bitti)
-4. Kızılova yolu, Bey'in kurtarılması, kendi ordu ve beylik
+4. Kızılova yolu, Bey'in kurtarılması (bitti); kendi beyliğin: köyler, vergi, daha büyük ordu (sırada)
 5. Taht savaşı ve padişahlık
 6. Cila: yüzler, ses, müzik, kayıt, telefon uygulaması

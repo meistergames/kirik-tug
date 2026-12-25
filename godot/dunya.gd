@@ -27,6 +27,7 @@ const ORT := {
 	gun = {a = "#cfd6d8", b = "#5c80ac", g = "#ffe6b8", d = Vector3(-0.45, 0.72, 0.4), gr = "#ffecce", ge = 1.4, ar = "#a9b8d2", ae = 0.98, sr = "#bcc3c4", s0 = 34, s1 = 165, at = 1.5},
 	kuru = {a = "#2a3a60", b = "#0a1024", g = "#7088c0", d = Vector3(-0.5, 0.6, 0.45), gr = "#a4bcf4", ge = 0.95, ar = "#6c84c0", ae = 0.95, sr = "#1e2a44", s0 = 14, s1 = 92, at = 7.0},
 	safak = {a = "#e0a08c", b = "#5a6690", g = "#ffa878", d = Vector3(0.7, 0.3, 0.45), gr = "#ffc09a", ge = 1.35, ar = "#aab0d0", ae = 1.1, sr = "#b9949a", s0 = 20, s1 = 115, at = 1.0},
+	kizil = {a = "#edbd92", b = "#7a7090", g = "#ffcf90", d = Vector3(0.55, 0.55, 0.3), gr = "#ffdcb0", ge = 1.5, ar = "#c4b4c4", ae = 1.05, sr = "#d8a27c", s0 = 40, s1 = 175, at = 1.0},
 	magara = {a = "#0b0b12", b = "#07070c", g = "#000000", d = Vector3(0, 1, 0), gr = "#000000", ge = 0.0, ar = "#5a6488", ae = 0.5, sr = "#0a0a10", s0 = 8, s1 = 30, at = 7.5},
 }
 var yon := Vector3.UP
@@ -48,6 +49,9 @@ func yol(x: float, z: float) -> float:
 			var y := Geometry2D.get_closest_point_to_segment(q, YL[i], YL[i + 1])
 			m = maxf(m, clampf(1.7 - y.distance_to(q) * 0.55, 0, 1))
 		return m
+	if harita == "kizilova":
+		var m := clampf(1.6 - absf(x - (gecit_x(z) if z < -30 else 3.0 * sin(z * 0.05) * clampf((42 - z) / 20, 0, 1))) * 0.4, 0, 1)
+		return maxf(m * float(z < 88), clampf(1.25 - Vector2(x * 0.75, z - 64).length() / 26.0 + 0.2 * sin(x) * sin(z * 0.7), 0, 0.85))
 	if harita == "ulukaya":
 		var m := clampf(1.7 - absf(x - sin(z * 0.1) * 0.8) * 0.42, 0, 1) * float(z < 72)
 		if absf(x) < 27 and z > 34 and z < 80:
@@ -83,6 +87,13 @@ func yer(x: float, z: float) -> float:
 		return lerpf(lerpf(izg[o], izg[o + 1], fx), lerpf(izg[o + 240], izg[o + 241], fx), fz)
 	if harita == "magara":
 		return 0.0
+	if harita == "kizilova":
+		var r0 := sqrt(x * x + z * z)
+		var dz := 0.55 * sin(x * 0.06 + 1) * cos(z * 0.055) * smoothstep(8.0, 26.0, absf(z - 66) - 10 + absf(x) * 0.4)
+		var ka := 0.9 * sin(x * 0.45 + z * 0.3) + 0.7 * sin(z * 0.62 - x * 0.2)
+		var ge := smoothstep(0.4, 5.5, absf(x - gecit_x(z)) - gecit_g(z) + ka * 0.5) * smoothstep(-26.0, -40.0, z) * (13.5 + ka * 1.6)
+		var ku := smoothstep(89.6, 94.0, z + ka * 0.5) * (12 + ka * 1.4)
+		return dz + maxf(maxf(ge, ku), smoothstep(98.0, 112.0, r0) * 9 * float(z > -40))
 	if harita == "ulukaya":
 		var rr := sqrt(x * x + (z - 20) * (z - 20))
 		var ic := maxf(absf(x) - 27, absf(z - 56) - 22)  # kale düzlüğü
@@ -131,7 +142,7 @@ func _ready() -> void:
 	ates.light_color = Color("#ff8a3c")
 	ates.omni_range = 15
 	add_child(ates)
-	if harita in ["aldag", "ulukaya"]:
+	if harita in ["aldag", "ulukaya", "kizilova"]:
 		var q := PackedFloat32Array()
 		q.resize(240 * 240)
 		for j in 240:
@@ -148,6 +159,12 @@ func _ready() -> void:
 		ates_koy(-9, 52, 1.0)
 		for q in [[-4.2, 30.6], [4.2, 30.6], [-5, 66.6], [5, 66.6]]:
 			ates_koy(q[0], q[1], 0.42, 1.6)
+	elif harita == "kizilova":
+		ates_koy(0, 62.5, 1.1)
+		for q in [[-5.6, 43.2], [5.6, 43.2], [-2.6, 87.6], [2.6, 87.6]]:
+			ates_koy(q[0], q[1], 0.42, 1.6)
+		for q in [[-19, 80], [22, 66], [gecit_x(-55) + 4, -55]]:
+			ates_koy(q[0], q[1], 0.8, 0.0, true)
 	elif harita == "aldag":
 		ates_koy(4.2, 3, 1.0)
 		for q in [[-50, 28], [52, -22], [-66, -78]]:
@@ -365,6 +382,11 @@ func zemin() -> void:
 	var o1 := Color("#434a34" if md else "#50563a").srgb_to_linear()
 	var o2 := Color("#5f5b42" if md else "#77704c").srgb_to_linear()
 	var to := Color("#4f3d31" if md else ("#5a4a40" if harita == "magara" else "#7a5a42")).srgb_to_linear()
+	var kz := harita == "kizilova"
+	if kz:
+		o1 = Color("#7d5236").srgb_to_linear()
+		o2 = Color("#a87a4a").srgb_to_linear()
+		to = Color("#8c5236").srgb_to_linear()
 	for j in n + 1:
 		for i in n + 1:
 			var x := (float(i) / n - 0.5) * 240
@@ -372,6 +394,9 @@ func zemin() -> void:
 			V.append(Vector3(x, yer(x, z), z))
 			N.append(Vector3(yer(x - 0.5, z) - yer(x + 0.5, z), 1, yer(x, z - 0.5) - yer(x, z + 0.5)).normalized())
 			C.append(o1.lerp(o2, 0.5 + 0.5 * sin(x * 0.21 + sin(z * 0.17) * 2)).lerp(to, yol(x, z) * 0.92).linear_to_srgb())
+			if kz and N[-1].y < 0.86:  # yamaçlarda kat kat kızıl kaya
+				var ky := V[-1].y * 1.15 + sin(x * 0.2) * 0.5
+				C[-1] = C[-1].lerp(Color("#7a3a26").lerp(Color("#a8603c"), 0.5 + 0.5 * sin(ky * 2.1)), smoothstep(0.86, 0.6, N[-1].y))
 			U.append(Vector2(i, j) * 70.0 / n)
 	for j in n:
 		for i in n:
@@ -532,6 +557,9 @@ func kur() -> void:
 	if harita == "ulukaya":
 		ulukaya()
 		return
+	if harita == "kizilova":
+		kizilova()
+		return
 	ev(-11, 4, PI / 2)
 	ev(-10, 16, PI * 0.62, 2)
 	ev(11, 2, -PI / 2, 2)
@@ -683,6 +711,80 @@ func aldag() -> void:
 	su()
 
 
+# ---------- Kızılova ----------
+func gecit_x(z: float) -> float:  # geçidin ortası
+	return 6.0 * sin((z + 60) * 0.055) * smoothstep(-30.0, -46.0, z)
+
+
+func gecit_g(z: float) -> float:  # yarı genişliği
+	return 9.2 + 74 * smoothstep(-47.0, -24.0, z)
+
+
+func gecit_carp(u: RefCounted) -> void:
+	if u.z > 89.2:
+		u.z = 89.2
+	if u.z < -25:
+		var x := gecit_x(u.z)
+		var g := gecit_g(u.z)
+		u.x = clampf(u.x, x - g, x + g)
+
+
+var boz_m := {}
+
+
+func bozkir_m(me: Mesh, ot: bool) -> Material:
+	if not boz_m.has(me):
+		var m := me.surface_get_material(0).duplicate() as BaseMaterial3D
+		m.albedo_color = Color("#ffc27a") if ot else (Color("#a8a070") if m.transparency else Color("#e09070"))
+		boz_m[me] = m
+	return boz_m[me]
+
+
+func kizilova() -> void:
+	# çit: önü açık değil, yalnız kapıdan girilir
+	for i in 8:
+		for q in [-1, 1]:
+			duz("e_cit", Vector2(q * (7.2 + i * 4.1), 44), 0.0)
+	for i in 11:
+		for q in [-1, 1]:
+			duz("e_cit", Vector2(q * 38, 46 + i * 4.1), PI / 2)
+	kutular = [[-39.0, -5.1, 43.6, 44.4, 2.8], [5.1, 39.0, 43.6, 44.4, 2.8], [-38.4, -37.6, 44.0, 92.0, 2.8], [37.6, 38.4, 44.0, 92.0, 2.8]]
+	for x in [-9.0, 9.0]:
+		duz("e_kule", Vector2(x, 47.5), PI)
+		kutular.append([x - 1.6, x + 1.6, 45.9, 49.1, 7.0])
+	# çadırlar
+	for q in [[-15, 60, 1.3, 1.0], [-22, 60.5, 0.6, 1.0], [-30, 58, 0.9, 1.0], [-22.5, 74.5, PI, 1.15], [-31, 68, 1.6, 1.0], [-31, 80, 1.9, 1.0], [17, 55, -0.7, 1.0], [25, 57, -1.0, 1.0], [32, 64, -1.5, 1.0], [30, 75, -1.8, 1.0], [-13, 77, 2.6, 0.95]]:
+		duz("e_cadir", Vector2(q[0], q[1]), q[2], q[3])
+		kutular.append([q[0] - 2.1 * q[3], q[0] + 2.1 * q[3], q[1] - 2.1 * q[3], q[1] + 2.1 * q[3], 2.4])
+	duz("e_cadir", Vector2(20, 82), -2.4, 2.3)  # Han'ın otağı
+	kutular.append([15.2, 24.8, 77.2, 86.8, 5.0])
+	for q in [[13.5, 77.5], [15, 74.8], [18, 73.6], [-6.4, 42.8], [6.4, 42.8], [-4.6, 87.4], [4.6, 87.4]]:
+		duz("e_sancak", Vector2(q[0], q[1]), q[0], 1.4)
+	duz("e_magkapi", ZINDAN, 0.0)
+	duz("e_silahlik", Vector2(5.5, 53), 0.2)
+	duz("e_silahlik", Vector2(-9, 66), 1.4)
+	for q in [[4.4, 65, 0.3], [5.2, 65.6, 1.0], [-19, 56, 0.4], [13, 66, 0.2], [13.8, 66.7, 0.9], [-26, 71, 0.5], [6, 80, 0.7], [27, 68, 0.1]]:
+		koy("Prop_Crate", q[0], yer(q[0], q[1]), q[1], q[2], 0.8)
+	koy("Prop_Wagon", 14, yer(14, 50) + 0.7, 51, 0.4)
+	koy("Prop_Wagon", -33, yer(-33, 50) + 0.7, 50, 1.3)
+	# geçit
+	for q in [-7.4, 7.4]:
+		duz("e_kule", Vector2(gecit_x(-52) + q, -52), PI)
+	for q in [[-6.0, -57.5], [-3.6, -56.8], [5.8, -57.2]]:
+		duz("e_kazik", Vector2(gecit_x(-57) + q[0], q[1]), PI)
+	duz("e_cadir", Vector2(-15, -31), 0.6)
+	duz("e_sancak", Vector2(gecit_x(-50) + 4.8, -50), 0.5, 1.4)
+	# bozkır
+	var ova := func(q: Vector2) -> bool: return q.y > -28 and q.y < 40 and q.length() < 106
+	serp(["DeadTree_1", "DeadTree_3"], 26, func(q): return ova.call(q) and absf(q.x) > 9, 0.6, 1.2)
+	serp(["Rock_Medium_1", "Rock_Medium_2"], 46, func(q): return ova.call(q) and absf(q.x) > 13, 0.5, 2.6, 0.3)
+	serp(["Rock_Medium_1", "Rock_Medium_2"], 44, func(q): return q.y < -34 and absf(absf(q.x - gecit_x(q.y)) - gecit_g(q.y) - 1.8) < 1.1, 0.7, 1.9, 0.4)
+	serp(["Rock_Medium_1", "Rock_Medium_2"], 16, func(q): return q.y > 91 and q.y < 94 and absf(q.x) > 5 and absf(q.x) < 45, 0.9, 2.2, 0.4)
+	serp(["Grass_Common_Short", "Grass_Common_Tall", "Grass_Common_Tall"], 2300, func(q): return q.length() < 108 and (q.y > -44 and q.y < 42 or absf(q.x - gecit_x(q.y)) < 9 and q.y < -44 or absf(q.x) > 39 and q.y < 88) and yol(q.x, q.y) < 0.45, 0.3, 0.65)
+
+const ZINDAN := Vector2(0, 90.2)
+
+
 # ---------- Ulukaya ----------
 func duvarda(p: Vector3) -> bool:
 	var y0 := yer(0, 34)
@@ -693,6 +795,8 @@ func duvarda(p: Vector3) -> bool:
 
 
 func kutu_carp(u: RefCounted, p: float) -> void:
+	if harita == "kizilova" and u.z < 38:
+		return
 	for q in kutular if acik or harita != "ulukaya" else kutular + [[-3.0, 3.0, 33.9, 35.1, 5.0]]:
 		if u.x > q[0] - p and u.x < q[1] + p and u.z > q[2] - p and u.z < q[3] + p:
 			var s := [u.x - q[0] + p, q[1] + p - u.x, u.z - q[2] + p, q[3] + p - u.z]
@@ -1099,6 +1203,8 @@ func yerlestir() -> void:
 				var d := MultiMeshInstance3D.new()
 				d.multimesh = mm
 				d.position = o
+				if harita == "kizilova" and not n.begins_with("Prop"):
+					d.material_override = bozkir_m(mm.mesh, kucuk)
 				if kucuk:
 					d.visibility_range_end = 62
 				elif harita == "meydan":
@@ -1123,7 +1229,9 @@ func carp(h: RefCounted) -> void:
 					h.z = a.y + (h.z - a.y) / q * 0.8
 	if kutular.size():
 		kutu_carp(h, 0.45)
-	var s: float = {ulukaya = 92.0, aldag = 107.0, kamp = 66.0, kavakalti = 75.0, meydan = 112.0, magara = 6.2}[harita]
+	if harita == "kizilova":
+		gecit_carp(h)
+	var s: float = {kizilova = 107.0, ulukaya = 92.0, aldag = 107.0, kamp = 66.0, kavakalti = 75.0, meydan = 112.0, magara = 6.2}[harita]
 	var r := Vector2(h.x, h.z).length()
 	if r > s:
 		h.x *= s / r

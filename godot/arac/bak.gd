@@ -7,18 +7,20 @@ func _initialize() -> void:
 	a = load("res://ana.tscn").instantiate(); root.add_child(a)
 func kaydet(f): root.get_texture().get_image().save_png("res://../%s.png" % f)
 func git(k): for i in k: a._process(0.03)
-func sahne(s): a.kart_kapat(); hk.basla(s); hk.ptw.kill(); hk.perde.modulate.a = 0; hk.don = false; git(10)
+func sahne(s): a.kart_kapat(); hk.basla(s); hk.ptw.kill(); hk.perde.modulate.a = 0; hk.don = false; hk.isler.clear(); git(6)
 func _process(_d) -> bool:
 	n += 1
 	hk = a.hik
 	match n:
-		5: sahne(30)
-		8: kaydet("k0"); sahne(31); hk.k4.kz = 14.0; hk.k4.dalga = 2; a.h.x = 5; a.h.z = 6; a.cy = -0.15; git(20)
-		11: kaydet("k1"); a.kmt.ac(true); a.kmt.x = 0; a.kmt.z = 22; a.kmt.d = 38; a.kmt.p = 0.55; git(3)
-		14: kaydet("k2"); a.kmt.ac(false); sahne(32); a.h.x = -21; a.h.z = 52; hk.k4.ic = true; a.cy = 1.9; git(6)
-		17: kaydet("k3"); sahne(33); a.h.x = 1; a.h.z = 39; git(40); a.cp = 0.02
-		20: kaydet("k4"); sahne(34); a.h.z = 59; hk.k4.bekle = false; hk.k4.duello = true; hk.boss = hk.k4.al; hk.k4.al.sabit = ""; hk.k4.al.b.emir = "saldir"; git(35)
-		23: kaydet("k5"); hk.k4.burc(); git(4)
-		26: kaydet("k6"); hk.yaz({n = 20}); a.kart_kapat(); hk.basla(20); hk.ptw.kill(); hk.perde.modulate.a = 0; hk.don = false; a.h.x = 0; a.h.z = 40; a.cy = 0.4; a.cp = 0.02; git(8)
-		29: kaydet("k7"); return true
+		3: kaydet("k0")
+		5: sahne(40); a.h.z = -72; a.h.x = a.dunya.gecit_x(-72); git(8)
+		8: kaydet("k1"); sahne(41)
+		11: kaydet("k2"); hk.k5.sordu = true; a.h.x = -4; a.h.z = 52; a.cy = 0.1; git(5)
+		14: kaydet("k3"); a.h.x = 2; a.h.z = 78; git(4)
+		17: kaydet("k4"); sahne(42)
+		20: kaydet("k5"); sahne(43); a.git = Vector2(0, 1); a.cy = PI; git(70)
+		23: kaydet("k6"); sahne(44); hk.k5.dalga = 2; hk.k5.dalga_cik(); hk.k5.nefes = false; git(60)
+		26: kaydet("k7"); hk.k5.han_gel(); hk.ptw.kill(); hk.perde.modulate.a = 0; hk.don = false; hk.isler.clear(); git(4)
+		29: kaydet("k8"); a.h.x = 0; a.h.z = 0; a.cy = 2.6; git(3)
+		32: kaydet("k9"); return true
 	return false

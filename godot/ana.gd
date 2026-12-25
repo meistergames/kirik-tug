@@ -15,6 +15,7 @@ var hik: Node
 var yay_var := true
 var tug := false
 var surun := false
+var kilik := 0  # 1 düşman kılığında, 2 tanındı
 var yag := AudioStreamPlayer.new()
 var cam := Camera3D.new()
 var h: RefCounted  # kahraman
@@ -433,13 +434,16 @@ func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPad
 			hik.kara("", func(): hik.basla(n), 0.3), Color("#b3202a")))
 	var bt: int = hik.al("bitti", 0)
 	if n <= 1:
-		var ad: Array = [["Hikâyeye başla", 1], ["2. bölüm: Aldağ Düşmedi", 10], ["3. bölüm: Serbest Aldağ", 20], ["4. bölüm: Ulukaya Kalesi", 30]][mini(bt, 3)]
+		var ad: Array = [["Hikâyeye başla", 1], ["2. bölüm: Aldağ Düşmedi", 10], ["3. bölüm: Serbest Aldağ", 20], ["4. bölüm: Ulukaya Kalesi", 30], ["5. bölüm: Kızılova Yolu", 40]][mini(bt, 4)]
 		v.add_child(dugme(ad[0], func():
 			kart_kapat()
 			hik.kara("", func(): hik.basla(ad[1]), 0.0), Color("#b3202a")))
 	var br := HBoxContainer.new()
 	br.add_theme_constant_override("separation", 8)
-	for q in [["1. bölüm", 1], ["2. bölüm", 10], ["3. bölüm", 20], ["4. bölüm", 30]]:
+	var bl := yazi("Bölüm", 14)
+	bl.modulate.a = 0.7
+	br.add_child(bl)
+	for q in [["1", 1], ["2", 10], ["3", 20], ["4", 30], ["5", 40]]:
 		var dg := dugme(q[0], func():
 			kart_kapat()
 			hik.kara("", func(): hik.basla(q[1]), 0.0))
@@ -960,6 +964,8 @@ func kahraman(dt: float) -> void:
 		savun()
 	if Input.is_physical_key_pressed(KEY_SHIFT):
 		l *= 0.5
+	if kilik == 1:
+		l = minf(l, 0.62)
 	if hik.don or hik.kalkt > 0:
 		l = 0
 	if surun:
