@@ -310,8 +310,7 @@ func ciz_canlar() -> void:
 		ordu_cubugu(f)
 	if bitti or hik.don:
 		return
-	if not hik.acik:
-		kmt.ciz(canlar, f)
+	kmt.ciz(canlar, f)
 	if duyuru_t > 0:
 		var a := minf(1, duyuru_t * 2)
 		canlar.draw_string_outline(f, Vector2(kok.size.x / 2 - 150, 92), duyuru, HORIZONTAL_ALIGNMENT_CENTER, 300, 17, 5, Color(0, 0, 0, 0.5 * a))
@@ -388,8 +387,6 @@ func kart_ac() -> VBoxContainer:
 
 func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPadişahlığa uzanan yol.") -> void:
 	hik.kapat()
-	if hik.perde.modulate.a > 0.01:
-		create_tween().tween_property(hik.perde, "modulate:a", 0.0, 0.8)
 	harita("meydan")
 	dunya.ortam("firtina" if bas == "Kırık Tuğ" else "safak")
 	ordu.temizle(0, -30)
@@ -406,6 +403,9 @@ func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPad
 	ordu.at_var = false
 	hik.meydan_kur(Vector2(0, -30))
 	cy = 0.4
+	if hik.perde.modulate.a > 0.01:
+		hik.perde_ac("", 0.1)
+	hik.don = false
 	var v := kart_ac()
 	v.add_child(yazi(bas, 36, true))
 	var a := yazi(m, 15)
@@ -416,9 +416,11 @@ func menu(bas := "Kırık Tuğ", m := "Yenik bir asker. Kırık bir sancak.\nPad
 		v.add_child(dugme("Hikâyeye devam et", func():
 			kart_kapat()
 			hik.kara("", func(): hik.basla(n), 0.3), Color("#b3202a")))
-	v.add_child(dugme("Birinci bölüm: Meydandan Sonra", func():
-		kart_kapat()
-		hik.kara("", func(): hik.basla(1), 0.1), Color("#b3202a") if n <= 1 else Color("#4a3338")))
+	var bt: int = hik.al("bitti", 0)
+	for q in [[1, "1. bölüm: Meydandan Sonra", 1], [2, "2. bölüm: Aldağ Düşmedi", 10]]:
+		v.add_child(dugme(q[1], func():
+			kart_kapat()
+			hik.kara("", func(): hik.basla(q[2]), 0.0), Color("#b3202a") if n <= 1 and q[0] == mini(bt + 1, 2) else Color("#4a3338")))
 	v.add_child(dugme("Savaş alanı ve komuta", savas_menu))
 
 
@@ -537,6 +539,11 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and hik.acik and e.pressed and not e.echo and e.physical_keycode == KEY_E:
 		hik.etk_yap()
+	if e is InputEventKey and hik.acik and hik.emirli and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_1: kmt.emir("saldir")
+			KEY_2: kmt.emir("tut")
+			KEY_3: kmt.emir("izle")
 	if e is InputEventKey and not hik.acik and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_C, KEY_TAB: kmt.ac(not kmt.acik)
@@ -549,7 +556,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		var p := ic(e.position)
 		if e.pressed:
-			if not hik.acik and kmt.dugme_bas(p):
+			if kmt.dugme_bas(p):
 				pass
 			elif hik.etk_yakin() and p.distance_to(at_yer()) < 62:
 				hik.etk_yap()
@@ -582,7 +589,13 @@ func _input(e: InputEvent) -> void:
 		var p := ic(e.position)
 		var q: Dictionary = parmak[e.index]
 		if q.r == "j":
-			git = ((p - q.b) / 44.0).limit_length(1.0) * Vector2(1, -1)
+			var g: Vector2 = ((p - q.b) / 44.0).limit_length(1.0) * Vector2(1, -1)
+			var ac := absf(atan2(g.x, g.y))  # ileri (veya geri) iterken ufak yana kayma sayılmaz
+			if ac < 0.24 or ac > PI - 0.24:
+				g.x = 0
+			elif ac < 0.5:
+				g.x *= (ac - 0.24) / 0.26
+			git = g
 		else:
 			cy -= (p.x - q.s.x) * 0.0052
 			hik.bakis += absf(p.x - q.s.x) * 0.0052
@@ -594,7 +607,7 @@ func _input(e: InputEvent) -> void:
 			hik.bakis += absf(e.relative.x) * 0.003
 			cp = clampf(cp + e.relative.y * 0.003 / kok.scale.x, -0.2, 0.8)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
-			if e.pressed and not hik.acik and kmt.dugme_bas(ic(e.position)):
+			if e.pressed and kmt.dugme_bas(ic(e.position)):
 				pass
 			elif e.pressed:
 				bas()
@@ -770,6 +783,11 @@ func yaralan(g: float, x: float, z: float) -> void:
 		bitir(false)
 
 
+func at_birak() -> void:  # hikâyede attan inme
+	binis_dus()
+	ordu.at_oyna("Idle_Loop")
+
+
 func binis_dus() -> void:
 	atli = false
 	h.yy = 0
@@ -848,7 +866,8 @@ func kahraman(dt: float) -> void:
 		l = 0
 		geriyor = false
 		kalkan = false
-	cy -= git.x * dt * (0.9 if atli else 0.7)
+	if atli:  # yaya yürürken kamera kendiliğinden dönmez; atta yalnız belirgin çevirmede
+		cy -= signf(git.x) * maxf(0, absf(git.x) - 0.35) * dt * 1.2
 	duyuru_t -= dt
 	if basili > 0:
 		basili += dt

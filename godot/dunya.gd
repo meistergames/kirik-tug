@@ -19,6 +19,7 @@ const ORT := {
 	aksam = {a = "#e9a77c", b = "#5a6a9c", g = "#ffb265", d = Vector3(-0.6, 0.5, 0.5), gr = "#ffd0a4", ge = 1.5, ar = "#c6cce6", ae = 1.25, sr = "#d59a78", s0 = 28, s1 = 150, at = 2.0},
 	gece = {a = "#26345a", b = "#080d1e", g = "#6f88c8", d = Vector3(-0.5, 0.62, 0.5), gr = "#a9c0ff", ge = 1.0, ar = "#6f8ad0", ae = 1.0, sr = "#1c2740", s0 = 14, s1 = 95, at = 5.0},
 	firtina = {a = "#2c3850", b = "#0d1322", g = "#3c4c74", d = Vector3(-0.45, 0.66, 0.4), gr = "#9db4ea", ge = 0.8, ar = "#7088c0", ae = 0.95, sr = "#222d44", s0 = 9, s1 = 78, at = 7.0},
+	kuru = {a = "#2a3a60", b = "#0a1024", g = "#7088c0", d = Vector3(-0.5, 0.6, 0.45), gr = "#a4bcf4", ge = 0.95, ar = "#6c84c0", ae = 0.95, sr = "#1e2a44", s0 = 14, s1 = 92, at = 7.0},
 	safak = {a = "#e0a08c", b = "#5a6690", g = "#ffa878", d = Vector3(0.7, 0.3, 0.45), gr = "#ffc09a", ge = 1.35, ar = "#aab0d0", ae = 1.1, sr = "#b9949a", s0 = 20, s1 = 115, at = 1.0},
 	magara = {a = "#0b0b12", b = "#07070c", g = "#000000", d = Vector3(0, 1, 0), gr = "#000000", ge = 0.0, ar = "#5a6488", ae = 0.5, sr = "#0a0a10", s0 = 8, s1 = 30, at = 7.5},
 }
@@ -41,6 +42,8 @@ func yol(x: float, z: float) -> float:
 			var y := Geometry2D.get_closest_point_to_segment(q, YL[i], YL[i + 1])
 			m = maxf(m, clampf(1.7 - y.distance_to(q) * 0.55, 0, 1))
 		return m
+	if harita == "kamp":
+		return clampf(maxf(1.5 - Vector2(x * 0.8, z - 6).length() / 9.0, (1.5 - absf(x - sin(z * 0.2) * 1.4) * 0.6) * float(z < 4)) + 0.25 * sin(x * 0.8) * sin(z * 0.7), 0, 0.95)
 	var a := absf(x - sin(z * 0.12) * 1.6)
 	var b := Vector2(x, z - 1).length()
 	return maxf(clampf(1.6 - a * 0.55, 0, 1), clampf(1.7 - b / 5.2, 0, 1))
@@ -53,6 +56,8 @@ func yer(x: float, z: float) -> float:
 	if harita == "magara":
 		return 0.0
 	var r := sqrt(x * x + z * z)
+	if harita == "kamp":
+		return clampf((r - 16) / 26, 0, 1) * (0.9 * sin(x * 0.08 + 1) * cos(z * 0.07) + 0.3 * sin(x * 0.2 + z * 0.14)) + maxf(0, r - 58) * 0.3
 	if harita == "meydan":
 		var y := 0.45 * sin(x * 0.07 + 1) * cos(z * 0.06) + 0.16 * sin(x * 0.31 + z * 0.2) + 2.8 * exp(-((x - 4) * (x - 4) + (z - 43) * (z - 43)) / 190.0)
 		return y + maxf(0, r - 100) * 0.55
@@ -95,6 +100,9 @@ func _ready() -> void:
 	yerlestir()
 	if harita == "kavakalti":
 		ates_koy(4.2, 3, 1.0)
+	elif harita == "kamp":
+		ates_koy(-1, 5, 1.15)
+		ates_koy(5.6, 11.2, 0.4, 1.5)
 	elif harita == "meydan":
 		ates_koy(3, 4, 1.0)
 		ates_koy(5.6, 40.6, 0.45, 1.5)
@@ -414,7 +422,7 @@ func uz(n: String, kac: int, a: float, b: float, s0: float, s1: float) -> void:
 		var r := a + zar.randf() * (b - a)
 		var x := sin(y) * r
 		var z := cos(y) * r
-		if yol(x, z) > 0.25 or evler.any(func(e): return e.distance_to(Vector2(x, z)) < 6) or (b > 45 and not n.begins_with("Grass") and Vector2(x, z + 37).length() < 22):
+		if yol(x, z) > 0.25 or evler.any(func(e): return e.distance_to(Vector2(x, z)) < 6) or (b > 45 and not n.begins_with("Grass") and (Vector2(x, z + 37).length() < 22 or absf(x) < 17 and z > 20)):
 			continue
 		koy(n, x, yer(x, z) - 0.05, z, zar.randf() * 6, s0 + zar.randf() * (s1 - s0))
 		k += 1
@@ -429,11 +437,14 @@ func kur() -> void:
 	if harita == "magara":
 		magara()
 		return
+	if harita == "kamp":
+		kamp()
+		return
 	ev(-11, 4, PI / 2)
 	ev(-10, 16, PI * 0.62, 2)
 	ev(11, 2, -PI / 2, 2)
 	ev(12, 15, -PI * 0.6, 1, false)
-	ev(2, 25, PI)
+	ev(18, 27, -PI * 0.8)
 	ev(-12, -9, PI * 0.42, 1, false)
 	ev(13, -11, -PI * 0.45)
 	koy("Prop_Wagon", 5.6, 0, -3.4, 0.7)
@@ -504,6 +515,23 @@ func meydan() -> void:
 	i.omni_range = 7
 	i.position = Vector3(mg.x, yer(mg.x, mg.y) + 1.4, mg.y + 0.4)
 	add_child(i)
+
+
+func kamp() -> void:
+	var bos := func(q: Vector2) -> bool: return Vector2(q.x * 0.8, q.y - 5).length() > 19 and not (absf(q.x) < 5 and q.y < 0 and q.y > -50)
+	serp(["Pine_1", "Pine_3", "Pine_1", "CommonTree_1"], 130, func(q): return bos.call(q) and q.length() < 75, 0.9, 1.6)
+	serp(["Pine_3", "Pine_1"], 50, func(q): return q.length() > 72, 1.1, 1.8)
+	serp(["Bush_Common", "Fern_1"], 60, func(q): return bos.call(q) and q.length() < 60, 0.5, 1.0)
+	serp(["Grass_Common_Short", "Grass_Common_Tall"], 420, func(q): return q.length() < 62 and yol(q.x, q.y) < 0.4, 0.28, 0.5)
+	serp(["Rock_Medium_1", "Rock_Medium_2"], 26, func(q): return bos.call(q) and q.length() < 65, 0.4, 1.4)
+	# siper olarak kullanılan çalı ve sandıklar
+	for q in [[-4.5, -14.0], [4.8, -19.0], [-3.8, -26.0], [9.5, -11.0], [-10.5, -6.0]]:
+		koy("Bush_Common", q[0], yer(q[0], q[1]), q[1], q[0], 1.1)
+	koy("Prop_Wagon", -13.5, yer(-13.5, 15) + 0.7, 17, 1.2)
+	for q in [[3.6, 9.2, 0.3, 0.0], [4.6, 9.6, 1.1, 0.0], [4.0, 9.3, 0.7, 0.72], [-5.4, 4.8, 0.2, 0.0], [10.8, 5.6, 0.9, 0.0]]:
+		koy("Prop_Crate", q[0], yer(q[0], q[1]) + q[3], q[1], q[2], 0.72)
+	for i in 7:
+		koy("Prop_WoodenFence_Single", 14.5, yer(14.5, i * 2.0), i * 2.0, PI / 2)
 
 
 func magara() -> void:
@@ -614,7 +642,7 @@ func carp(h: RefCounted) -> void:
 				if q < 0.8 and q > 0.01:
 					h.x = a.x + (h.x - a.x) / q * 0.8
 					h.z = a.y + (h.z - a.y) / q * 0.8
-	var s: float = {kavakalti = 75.0, meydan = 112.0, magara = 6.2}[harita]
+	var s: float = {kamp = 66.0, kavakalti = 75.0, meydan = 112.0, magara = 6.2}[harita]
 	var r := Vector2(h.x, h.z).length()
 	if r > s:
 		h.x *= s / r

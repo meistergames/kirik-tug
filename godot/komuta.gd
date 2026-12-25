@@ -51,6 +51,10 @@ func secili() -> Array:
 # ---------- düğmeler ----------
 func dugmeler() -> Array:
 	var l := [["Hücum", 60], ["Tut", 42], ["Peşimden", 76], ["Dövüş" if acik else "Komuta", 66]]
+	if ana.hik.acik:
+		if not ana.hik.emirli:
+			return []
+		l.pop_back()
 	var r := []
 	var sx: float = ana.kok.size.x - 14
 	for i in range(l.size() - 1, -1, -1):
@@ -93,6 +97,7 @@ func dugme_bas(q: Vector2) -> bool:
 
 
 func emir(e: String) -> void:
+	ana.hik.ip_bit("emir")
 	for b in secili() if acik else kendi():
 		ana.ordu.emir(b, e)
 	ana.cal("boru", 0, 0, -3)

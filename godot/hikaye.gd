@@ -1,5 +1,5 @@
 extends Node
-# Birinci bölüm: "Meydandan Sonra". Sahneler, konuşmalar, ipuçları ve kayıt.
+# Hikâyenin ortak yanı (konuşma, ipucu, görev, kayıt) ve birinci bölüm: "Meydandan Sonra".
 
 const YER := {tug = Vector2(2.2, -21), kilic = Vector2(-2, -13), kamp = Vector2(3, 4), yay = Vector2(-5.2, 14.5), boru = Vector2(4, 40), at = Vector2(-9, 45)}
 const YOLAT := [Vector2(20, 72), Vector2(66, 50), Vector2(86, -4), Vector2(54, -68), Vector2(-26, -84)]
@@ -43,6 +43,7 @@ var alt_t := 0.0
 var fark := 0.0
 var perde := ColorRect.new()
 var perde_y := Label.new()
+var ptw: Tween
 var kon: PanelContainer
 var kon_ad: Label
 var kon_m: Label
@@ -51,9 +52,14 @@ var kl: Array = []
 var ks = null
 var kb = null
 var cfg := ConfigFile.new()
+var emirli := false  # yoldaşlara emir düğmeleri
+var b2: RefCounted
 
 
 func kur() -> void:
+	b2 = load("res://bolum2.gd").new()
+	b2.hk = self
+	b2.ana = ana
 	cfg.load(KAYIT)
 	gor = cfg.get_value("oyun", "ipucu", {})
 	perde.color = Color(0.03, 0.02, 0.04)
@@ -129,20 +135,21 @@ func ip_bit(k: String) -> void:
 		ip = ""
 
 
-func kara(m: String, f: Callable, s := 1.4) -> void:
+func kara(m: String, f: Callable, s := 1.4) -> void:  # karart, yazıyı göster, sahneyi değiştir, aç
 	don = true
 	ana.sifirla()
 	perde_y.text = m
-	var k := as_
-	var tw := create_tween()
-	tw.tween_property(perde, "modulate:a", 1.0, 0.7)
-	tw.tween_interval(0.05)
-	tw.tween_callback(f)
-	tw.tween_interval(s)
-	tw.tween_callback(func():
+	if ptw:
+		ptw.kill()
+	ptw = create_tween()
+	ptw.tween_property(perde, "modulate:a", 1.0, 0.7)
+	ptw.tween_interval(s if m != "" else 0.05)
+	ptw.tween_callback(f)
+	ptw.tween_interval(0.35)
+	ptw.tween_callback(func():
 		if ks == null and kl.is_empty() and not kon.visible:
 			don = false)
-	tw.tween_property(perde, "modulate:a", 0.0, 0.8)
+	ptw.tween_property(perde, "modulate:a", 0.0, 0.8)
 
 
 func konus(l: Array, sec = null, son = null) -> void:
@@ -215,7 +222,20 @@ func etk_yap() -> void:
 
 
 # ---------- kurulum ----------
+func perde_ac(m: String, s: float, ac := 1.0) -> void:  # sahne kararmış açılır
+	if ptw:
+		ptw.kill()
+	perde.modulate.a = 1
+	perde_y.text = m
+	don = true
+	ptw = create_tween()
+	ptw.tween_interval(s)
+	ptw.tween_callback(func(): don = kon.visible)
+	ptw.tween_property(perde, "modulate:a", 0.0, ac)
+
+
 func kapat() -> void:
+	emirli = false
 	acik = false
 	don = false
 	isler.clear()
@@ -304,6 +324,9 @@ func basla(s: int) -> void:
 	at_sec = al("at")
 	sargi = al("sargi")
 	tuggos = al("tuggos")
+	if s >= 10:
+		b2.kur(s)
+		return
 	var p: Vector2 = {1: Vector2(0, -33), 3: Vector2(-2, -14), 5: Vector2(-5, 12), 6: Vector2(-3, 34), 7: Vector2(0, -4.6), 8: MG + Vector2(2, 7)}[s]
 	ana.harita("magara" if s == 7 else "meydan")
 	ana.dunya.ortam("magara" if s == 7 else ("safak" if s == 8 else "firtina"))
@@ -347,13 +370,7 @@ func basla(s: int) -> void:
 
 # ---------- sahneler ----------
 func s1() -> void:
-	perde.modulate.a = 1
-	perde_y.text = "Aldağ Beyliği bir günde düştü.\nMeydanda kimse sağ kalmadı sandılar."
-	don = true
-	var tw := create_tween()
-	tw.tween_interval(3.0)
-	tw.tween_property(perde, "modulate:a", 0.0, 1.6)
-	tw.tween_callback(func(): don = false)
+	perde_ac("Aldağ Beyliği bir günde düştü.\nMeydanda kimse sağ kalmadı sandılar.", 3.0, 1.6)
 	sonra(1.2, func(): soyle("…Yağmur. Soğuk. Hâlâ nefes alıyorum.", 4.5))
 	gorev_ver("Sancağa sürün", YER.tug)
 	etk_kur(YER.tug, "Sancağı al", func():
@@ -497,7 +514,7 @@ func son() -> void:
 	gorev_ver("")
 	konus([["Tilbe", "O tuğu sakla. Bir gün yeniden dikeceğiz." if tuggos == 1 else "Peki şimdi ne yapacaksın?"], ["Sen", "Önce adını öğreneceğim. Bizi satanın adını."]], null, func():
 		kara("", func():
-			yaz({n = 0, bitti = 1})
+			yaz({n = 0, bitti = maxi(1, int(al("bitti", 0)))})
 			var m := "Atla kaçtın, izciler seni buldu ama artık bir atın var." if at_sec else "Ormandan kaçtın, kimse izini bulamadı."
 			m += "\n" + ("Tek sargını Tilbe’ye verdin, sana bir can borçlu." if sargi == 1 else "Yaranı kendin sardın, Tilbe topallayarak yürüyor.")
 			kapat()
@@ -552,6 +569,9 @@ func adim(dt: float) -> void:
 		kalkt -= dt
 		if kalkt <= 0:
 			s3()
+		return
+	if as_ >= 10:
+		b2.adim(dt)
 		return
 	match as_:
 		1, 2:

@@ -11,7 +11,7 @@ with sync_playwright() as p:
     g.goto('http://127.0.0.1:8124/index.html');g.wait_for_function("document.getElementById('y').style.display=='none'||document.getElementById('c').style.display=='none'",timeout=120000);g.wait_for_timeout(9000);g.screenshot(path='w0.png')
     c=g.context.new_cdp_session(g);L=lambda x,y:(390-y,x)
     T=lambda t,l:c.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[dict(zip('xy',L(*q)),id=i) for i,q in enumerate(l)]})
-    T('touchStart',[(380,222)]);g.wait_for_timeout(700);T('touchEnd',[]);g.wait_for_timeout(22000)
+    T('touchStart',[(380,246)]);g.wait_for_timeout(700);T('touchEnd',[]);g.wait_for_timeout(22000)
     T('touchStart',[(130,250)]);g.wait_for_timeout(500);T('touchMove',[(130,206)]);g.wait_for_timeout(9000);g.screenshot(path='w1.png');T('touchMove',[(140,206)]);g.wait_for_timeout(9000);g.screenshot(path='w2.png');b.close()
 import cv2,numpy as np
 cv2.imwrite('w.png',np.vstack([cv2.rotate(cv2.imread(f'w{i}.png'),cv2.ROTATE_90_COUNTERCLOCKWISE) for i in range(3)]))
