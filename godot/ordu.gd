@@ -789,15 +789,32 @@ func adim(dt: float, savas: bool) -> void:
 				ana.dunya.kutu_carp(u, 0.8 if u.atl else 0.45)
 			if ana.dunya.harita == "kizilova" and not u.sur and u.sabit == "":
 				ana.dunya.gecit_carp(u)
-		elif u.sabit == "" and u.kl in ["Jog_Fwd_Loop", "Sprint_Loop", "Walk_Loop"]:
-			dur(u, u.a, dt)
-		elif u.sabit != "" and u.kl != u.sabit:
-			oyna(u, u.sabit)
-	ayir()
+		elif u.sabit == "":
+			sakin(u, dt)
+		elif u.sabit != "":
+			var p: String = u.sabit
+			if p in ["Walk_Loop", "Zafer_Loop"] or p == "Idle_Talking_Loop" and ana.kon_k > 0 and ana.konusan() != u:
+				p = "Idle_Loop"  # söz birindeyken ötekiler durup dinler
+			if u.kl != p:
+				oyna(u, p)
+	if savas:
+		ayir()
 	# yerde çok kalan düşer, sahne hafif kalır
 	for i in range(l.size() - 1, -1, -1):
 		if l[i].olu > 20 or (l[i].kacti and (absf(l[i].z - ORTA_Z) > 48 or absf(l[i].x) > 60)):
 			l.remove_at(i)
+
+
+func sakin(u: Er, dt: float) -> void:  # konuşurken herkes olduğu yerde durur
+	u.itx = 0
+	u.itz = 0
+	u.gec = 0
+	if u.kl.ends_with("Loop") or u.s >= KL[u.kl][2] * 0.95:  # başlamış vuruş biter, sonra durur
+		u.hv = false
+		dur(u, u.a, dt)
+		u.hz = 0
+	if u.atl and u.ak != "Idle_Loop":
+		at_kl(u, "Idle_Loop")
 
 
 func er_adim(u: Er, dt: float) -> void:
@@ -1186,10 +1203,15 @@ func ciz(k: Vector3, cy: float, _dt: float) -> void:
 	var yk := Vector2(ana.kon_b.x - k.x, ana.kon_b.z - k.z).length() - 0.5
 	var s := sin(cy)
 	var c := cos(cy)
+	var kz: bool = ana.hik.acik and ana.hik.kon.visible
+	var kim = ana.konusan() if kz else null
 	for u: Er in l + ceset:
 		var x := u.x - k.x
 		var z := u.z - k.z
 		var d := sqrt(x * x + z * z)
+		if kz and u != kim and u.olu == 0:  # konuşmada kalabalık kadrajdan çıkar
+			if d < (yk + 1.0 if kn else 4.0) or u.sabit == "" and d < 11 and not u.t in ana.KISI_TUR:
+				continue
 		if d < (yk if kn else (3.2 if u.atl else 2.6)) and u.olu == 0 and not ana.kmt.acik:
 			continue  # kameranın önünü kapatmasın
 		if d > 5 and (x * s + z * c) / d < (0.0 if ana.kmt.acik else 0.25):
@@ -1232,10 +1254,15 @@ func ciz(k: Vector3, cy: float, _dt: float) -> void:
 		kume_t.visible_instance_count = 1
 	yaz(buf[kh], 0, h)
 	kh.buffer = buf[kh]
-	kh.visible_instance_count = 1
+	var gor: bool = not kn or kim == h or Vector2(h.x - k.x, h.z - k.z).length() > yk + 0.6
+	kh.visible_instance_count = 1 if gor else 0
+	if not gor:
+		kume_t.visible_instance_count = 0
 	at_ciz()
 	ok_ciz()
 	isaret_ciz()
+	if kz:
+		isaret.visible_instance_count = 0
 
 
 # ---------- okçular ve oklar ----------

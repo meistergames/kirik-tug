@@ -1270,6 +1270,9 @@ func kamera(dt: float) -> void:
 const KISILER := {"Ayça Nine": "nine", "Koca Demir": "demir", "Tilbe": "tilbe", "Yaralı okçu": "tilbe", "Yamaç": "yamac", "Elçin": "elcin", "Alagün": "alagun", "Bey": "bey", "Boran Han": "han", "Aybike Hatun": "aybike", "Zindancı": "kanca", "Sungur Bey": "sungur", "Yahşi Bey": "yahsi", "Toğrul": "togrul", "Evren Bey": "evren", "Vezir": "vezir", "Fırıncı kadın": "koyluK", "Kapı nöbetçisi": "dusmanM", "Kanca": "kanca", "Sen": "kahraman"}
 
 
+const KISI_TUR := ["nine", "demir", "tilbe", "yamac", "elcin", "alagun", "bey", "han", "aybike", "kanca", "sungur", "yahsi", "togrul", "evren", "vezir"]
+
+
 func konusan():
 	var ad: String = hik.kon_ad.text
 	if ad == "Sen":

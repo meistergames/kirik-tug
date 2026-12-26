@@ -16,7 +16,7 @@ func _process(_d) -> bool:
 	k += 1; hk = a.hik
 	if k == 5: a.kart_kapat(); hk.yaz({at = sec == 0, sargi = 1 - sec, tuggos = 1}); hk.basla(10)
 	if k < 8: return false
-	if k > 30 * 500: print("SÜRE BİTTİ ", hk.as_, " ", hk.gorev, " ", Vector2(a.h.x, a.h.z), " kalan ", hk.b2.kalan().map(func(u): return [u.t, int(u.x), int(u.z), int(u.can)])); return true
+	if k > 30 * 1300: print("SÜRE BİTTİ ", hk.as_, " ", hk.gorev, " ", Vector2(a.h.x, a.h.z), " kalan ", hk.b2.kalan().map(func(u): return [u.t, int(u.x), int(u.z), int(u.can)])); return true
 	if not hk.acik: print("BİTTİ: halk=", hk.al("halk"), " serbest=", hk.al("serbest"), " bitti=", hk.al("bitti")); return true
 	if a.bitti: print("ÖLDÜ sahne ", hk.as_, " dalga ", hk.b2.dalga); return true
 	yaz("sahne %d: %s can %d" % [hk.as_, hk.gorev, int(a.h.can / 25) * 25])
