@@ -224,7 +224,9 @@ func kazan(al: int, nam: int, m := "") -> void:
 		hk.soyle("Artık sana “%s” diyorlar. %d asker toplayabilirsin." % [r[1], r[2]], 5)
 	elif m != "":
 		ana.haber(m)
-	kaydet()
+	ct = minf(ct, 3.0) if yakin else ct  # her düşende değil, topluca kaydedilir
+	if not yakin:
+		kaydet()
 
 
 # ---------- düşmanlar ----------
@@ -524,16 +526,18 @@ func gok() -> void:
 
 func sabah_ol() -> void:
 	D.gun += 1
+	var once: int = D.altin
 	if D.has("kale"):
 		D.altin += 15
 	hk.k6.sabah()
+	var gelen: int = D.altin - once
 	var n := er_say()
 	if n == 0:
 		kaydet()
 		return
 	if D.altin >= n:
 		D.altin -= n
-		ana.haber("Sabah oldu. Askerlerin %d altınlık yemek yedi." % n)
+		ana.haber("Sabah · +%d gelir  −%d yemek" % [gelen, n] if gelen else "Sabah · −%d altın yemek" % n)
 	else:
 		var g := mini(n - int(D.altin), ceili(n / 4.0))
 		D.altin = 0
@@ -594,9 +598,10 @@ func adim(dt: float) -> void:
 					if u in kamp_u[i]:
 						D.ol[i].append(u.kj)
 				if u.reis:
-					kazan(25, 15, u.ad + " düştü! +25 altın, +15 nam")
+					var pay := 40 if D.g >= 7 else 25
+					kazan(pay, 15, u.ad + " düştü! +%d altın, +15 nam" % pay)
 				else:
-					kazan(2, 1)
+					kazan(4 if D.g >= 7 else 2, 1)
 			continue
 		var d := p.distance_to(Vector2(u.x, u.z))
 		if not u.nobet:
@@ -822,6 +827,51 @@ func tikla(p: Vector2) -> void:
 
 
 func ciz(cn: Control, f: Font) -> void:
-	var m := "%d altın · %d nam · %d/%d asker" % [D.altin, D.nam, er_say(), rutbe()[2]]
-	cn.draw_string_outline(f, Vector2(84, 52), m, HORIZONTAL_ALIGNMENT_LEFT, 260, 13, 4, Color(0, 0, 0, 0.55))
-	cn.draw_string(f, Vector2(84, 52), m, HORIZONTAL_ALIGNMENT_LEFT, 260, 13, Color("#f0d8a0"))
+	var simdi := Time.get_ticks_msec() / 1000.0
+	if gor_altin < 0 or simdi - gor_an > 60:
+		gor_altin = D.altin
+	gor_an = simdi
+	if D.altin != gor_altin:
+		fark = D.altin - gor_altin + (fark if simdi - fark_t < 2.5 else 0)
+		fark_t = simdi
+		gor_altin = D.altin
+	var x := 28.0
+	var y := 47.0
+	var yaz := func(x: float, m: String, r: Color, b := 14):
+		cn.draw_string_outline(f, Vector2(x, y + 5), m, HORIZONTAL_ALIGNMENT_LEFT, -1, b, 5, Color(0, 0, 0, 0.6))
+		cn.draw_string(f, Vector2(x, y + 5), m, HORIZONTAL_ALIGNMENT_LEFT, -1, b, r)
+		return f.get_string_size(m, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
+	# güneş: halka dolunca sabah olur, vergi gelir
+	var o := Vector2(x, y)
+	ana.simge("daire", o, 24, Color(0.1, 0.06, 0.08, 0.7))
+	ana.simge("gunes", o, 14, Color("#ffd98a"))
+	cn.draw_arc(o, 9.5, -PI / 2, -PI / 2 + TAU * clampf(D.t / GUN, 0.02, 1), 24, Color("#ffc04d"), 2.2)
+	# altın
+	x += 24
+	var art := clampf(1 - (simdi - fark_t) / 0.35, 0, 1)
+	ana.simge("altin", Vector2(x, y), 20 + art * 7, Color("#ffc94f"))
+	x += 12
+	x += yaz.call(x, str(int(D.altin)), Color("#ffe2a0"))
+	var net: int = hk.k6.gelir() + (15 if D.has("kale") else 0) - er_say()
+	if simdi - fark_t < 2.5:
+		x += 5
+		x += yaz.call(x, "%+d" % fark, Color("#9be07a") if fark > 0 else Color("#ff8f7a"), 14)
+	else:  # sabah kesede ne değişecek
+		x += 5
+		x += yaz.call(x, "%+d" % net, Color("#9be07a") if net >= 0 else Color("#ff8f7a"), 11)
+	# asker
+	x += 17
+	ana.simge("asker", Vector2(x, y), 19, Color("#cfd8e6"))
+	x += 11
+	x += yaz.call(x, "%d/%d" % [er_say(), rutbe()[2]], Color("#e6ecf5"))
+	# nam
+	x += 16
+	ana.simge("nam", Vector2(x, y), 20, Color("#e8b04a"))
+	x += 12
+	yaz.call(x, str(int(D.nam)), Color("#f6e3bd"))
+
+
+var gor_altin := -1
+var gor_an := 0.0
+var fark := 0
+var fark_t := -9.0

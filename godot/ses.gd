@@ -25,6 +25,14 @@ func _ready() -> void:
 		duz[ad] = 0.0
 
 
+func isit(l: Array) -> void:  # parça ilk çalışta oyunu dondurmasın diye karanlıkta açılır
+	if not OS.has_feature("web"):
+		return
+	for ad in l:
+		if not AudioServer.is_stream_registered_as_sample(par[ad].stream):
+			AudioServer.register_stream_as_sample(par[ad].stream)
+
+
 func sec() -> void:
 	var hik = ana.hik
 	var n := 0

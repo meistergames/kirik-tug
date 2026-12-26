@@ -141,6 +141,53 @@ func harita(ad: String) -> void:
 	dunya.harita = ad
 	dunya.hal = hal
 	add_child(dunya)
+	soguk = true
+
+
+var soguk := false  # yeni harita: malzemeler ve müzik karanlıkta hazırlanır
+var yavas_n := 0
+var kare_n := 0
+var uzun := 0.0
+var yur_a := 0.0  # nişandayken yürünen yön
+var geri_adim := false
+
+
+func isit() -> void:
+	soguk = false
+	sesci.isit(["cenk", "ruzgar", "cenk_ses"] + (["yol", "gece", "kuslar", "gece_ses"] if hik.as_ == 20 else ["meydan"]))
+	var T := cam.global_transform
+	var y := [Vector3(h.x, 0, h.z + 3)]
+	for q in dunya.find_children("*", "OmniLight3D", true, false):
+		if y.size() < 5:
+			y.append(Vector3(q.global_position.x, 0, q.global_position.z + 1.5))
+	var isik := dunya.find_children("*", "OmniLight3D", true, false).filter(func(q): return q.visible)
+	var tv := toz.visible
+	toz.visible = true
+	var v := get_viewport()
+	var sc := v.scaling_3d_scale
+	for i in y.size() + 3:  # her ateşin yanı, yukarıdan bütün harita, sonra ikisi ateş ışığı olmadan
+		var tepe := i == y.size() or i == y.size() + 2
+		var p: Vector3 = y[i if i < y.size() else 0]
+		p.y = dunya.yer(p.x, p.z)
+		ordu.isit(p)
+		if i == y.size() + 1:
+			for q in isik:
+				q.visible = false
+		cam.global_transform = Transform3D(Basis(), p + (Vector3(0, 90, -60) if tepe else Vector3(0, 2.4, -5))).looking_at(p + Vector3.UP, Vector3.UP)
+		for k in [1.0, 0.8]:  # hafifletilmiş görüntünün malzemeleri ayrıdır
+			v.scaling_3d_scale = sc * k
+			RenderingServer.force_draw(false)
+	for q in isik:
+		q.visible = true
+	v.scaling_3d_scale = sc
+	toz.visible = tv
+	cam.global_transform = T
+	ordu.ciz(cam.position, cy, 0.016)
+
+
+func _notification(n: int) -> void:  # pencere bırakılınca basılı tuş takılı kalmasın
+	if n in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT] and h:
+		sifirla()
 
 
 func sifirla() -> void:
@@ -176,7 +223,7 @@ const CESIT := {savur = 2, adim_toprak = 3, adim_tas = 3, adim_kar = 3, nida = 3
 func adim_sesi() -> void:  # ayak yere değdikçe, zemine göre
 	if atli or surun or h.hz < 0.5 or h.can <= 0 or not (ordu.ADIM.has(h.kl) or h.kl in ["Crouch_Fwd_Loop", "Kalkan_Yuru_Loop", "Yay_Yuru_Loop"]):
 		return
-	var f := int(fmod(h.s / ordu.KL[h.kl][2], 1.0) * 2)
+	var f := int(fposmod(h.s / ordu.KL[h.kl][2], 1.0) * 2)
 	if f == adim_no:
 		return
 	adim_no = f
@@ -215,7 +262,7 @@ func boyut() -> void:
 	kok.rotation = PI / 2 if dik else 0.0
 	kok.position = Vector2(w.x, 0) if dik else Vector2.ZERO
 	cam.keep_aspect = Camera3D.KEEP_WIDTH if dik else Camera3D.KEEP_HEIGHT
-	olcek = clampf(2.0 / k, 0.5, 1.0)
+	olcek = clampf(2.0 / k, 0.5, 0.999)  # tam 1 olursa ilk küçültmede bütün malzemeler yeniden derlenir
 	get_viewport().msaa_3d = Viewport.MSAA_2X
 	get_viewport().scaling_3d_scale = olcek
 
@@ -266,8 +313,9 @@ func arayuz() -> void:
 	kok.theme = tema
 	kok.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	kat.add_child(kok)
-	bilgi.position = Vector2(16, 40)
-	bilgi.add_theme_font_size_override("font_size", 13)
+	bilgi.position = Vector2(16, 60)
+	bilgi.modulate.a = 0.6
+	bilgi.add_theme_font_size_override("font_size", 11)
 	bilgi.add_theme_constant_override("outline_size", 4)
 	bilgi.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
 	kok.add_child(bilgi)
@@ -275,6 +323,10 @@ func arayuz() -> void:
 	canlar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canlar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	canlar.draw.connect(ciz_canlar)
+	canlar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var im: Image = load("res://simge.png").get_image()
+	im.generate_mipmaps()
+	simge_d = ImageTexture.create_from_image(im)
 	kok.add_child(canlar)
 
 
@@ -350,6 +402,15 @@ func toz_kur() -> void:
 	iz_kur()
 
 
+const SIM := {kilic = 0, yay = 1, kalkan = 2, siyril = 3, at = 4, altin = 5, asker = 6, nam = 7, gunes = 8, hucum = 9, tut = 10, izle = 11, komuta = 12, harita = 13, daire = 14, halka = 15}
+var simge_d: Texture2D
+
+
+func simge(ad: String, o: Vector2, b: float, r := Color.WHITE) -> void:  # hepsi tek dokuda, tek çizimde gider
+	var i: int = SIM[ad]
+	canlar.draw_texture_rect_region(simge_d, Rect2(o - Vector2(b, b) / 2, Vector2(b, b)), Rect2(i % 4 * 128, i / 4 * 128, 128, 128), r)
+
+
 func ciz_canlar() -> void:
 	if h == null or not basla or (hik.acik and hik.don):
 		return
@@ -374,29 +435,30 @@ func ciz_canlar() -> void:
 		var r := Rect2(at_yer() - Vector2(62, 18), Vector2(124, 38))
 		canlar.draw_style_box(kutu(Color("#c79a4a"), 19, 0), r)
 		canlar.draw_string(f, r.position + Vector2(0, 25), hik.etk.ad + ("" if dokunmatik else " (E)"), HORIZONTAL_ALIGNMENT_CENTER, 124, 15, Color("#2a1a20"))
-	var dl := [[vur_yer(), 46.0, "Vur" if silah == "kilic" else ("Bırak" if geriyor else "Ger"), Color(0.68, 0.15, 0.17, 0.85)], [silah_yer(), 32.0, "Yay" if silah == "kilic" else "Kılıç", koyu]]
+	var dl := [[vur_yer(), 46.0, "kilic" if silah == "kilic" else "yay", Color(0.68, 0.15, 0.17, 0.85)], [silah_yer(), 32.0, "yay" if silah == "kilic" else "kilic", koyu]]
 	if surun or silah == "yok":
 		dl = []
 	elif not yay_var:
 		dl.pop_back()
 	if not atli and not surun and silah != "yok":
-		dl.append([kac_yer(), 32.0, "Sıyrıl", koyu])
+		dl.append([kac_yer(), 32.0, "siyril", koyu])
 		if silah == "kilic":
-			dl.append([kalkan_yer(), 36.0, "Kalkan", Color(0.42, 0.3, 0.2, 0.9) if kalkan else koyu])
+			dl.append([kalkan_yer(), 36.0, "kalkan", Color(0.42, 0.3, 0.2, 0.9) if kalkan else koyu])
 	if at_yakin():
-		dl.append([at_yer(), 30.0, "İn" if atli else "Bin", Color(0.45, 0.32, 0.14, 0.85)])
+		dl.append([at_yer(), 30.0, "at", Color(0.45, 0.32, 0.14, 0.85) if not atli else koyu])
 	if silah == "yay":
 		var c := kok.size / 2
 		var r := lerpf(17, 6, clampf(ger, 0, 1))
 		canlar.draw_arc(c, r, 0, TAU, 28, Color(1, 1, 1, 0.85), 1.6, true)
 		canlar.draw_circle(c, 1.8, Color(1, 1, 1, 0.9))
 	for d in dl:
-		canlar.draw_circle(d[0], d[1], d[3])
-		canlar.draw_arc(d[0], d[1], 0, TAU, 40, Color(1, 1, 1, 0.35), 2, true)
-		canlar.draw_string(f, d[0] + Vector2(-50, 6 if dokunmatik else 1), d[2], HORIZONTAL_ALIGNMENT_CENTER, 100, 17 if d[1] > 40 else 14)
+		var bas_: bool = d[0] == vur_yer() and (basili > 0 or geriyor)
+		simge("daire", d[0], d[1] * 2.08, d[3].lightened(0.12) if bas_ else d[3])
+		simge("halka", d[0], d[1] * 2.08, Color(1, 1, 1, 0.6 if bas_ else 0.38))
+		simge(d[2], d[0] - Vector2(0, 0 if dokunmatik else d[1] * 0.12), d[1] * (1.02 if bas_ else 1.12), Color(1, 0.96, 0.88))
 		if not dokunmatik:
-			var tus: String = {"Vur": "sol tık", "Ger": "sol tık", "Bırak": "", "Yay": "Q", "Kılıç": "Q", "Sıyrıl": "boşluk", "Kalkan": "sağ tık", "Bin": "F", "İn": "F"}.get(d[2], "")
-			canlar.draw_string(f, d[0] + Vector2(-50, 16), tus, HORIZONTAL_ALIGNMENT_CENTER, 100, 11, Color("#ffd98a"))
+			var tus: String = "" if d[0] == vur_yer() else {yay = "Q", kilic = "Q", siyril = "boşluk", kalkan = "sağ tık", at = "F"}.get(d[2], "")
+			canlar.draw_string(f, d[0] + Vector2(-50, d[1] * 0.78), tus, HORIZONTAL_ALIGNMENT_CENTER, 100, 11, Color("#ffd98a"))
 	if not dokunmatik and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and kilit_yok < 2:
 		canlar.draw_string_outline(f, Vector2(kok.size.x / 2 - 200, kok.size.y - 14), "Tıkla: fareyle etrafına bak", HORIZONTAL_ALIGNMENT_CENTER, 400, 13, 4, Color(0, 0, 0, 0.6))
 		canlar.draw_string(f, Vector2(kok.size.x / 2 - 200, kok.size.y - 14), "Tıkla: fareyle etrafına bak", HORIZONTAL_ALIGNMENT_CENTER, 400, 13, Color("#ffd98a"))
@@ -404,8 +466,8 @@ func ciz_canlar() -> void:
 		canlar.draw_string(f, vur_yer() + Vector2(-50, 26 if dokunmatik else 32), "%d ok" % okum, HORIZONTAL_ALIGNMENT_CENTER, 100, 13)
 	for q in parmak.values():
 		if q.r == "j":
-			canlar.draw_arc(q.b, 46, 0, TAU, 40, Color(1, 1, 1, 0.4), 2, true)
-			canlar.draw_circle(q.b + git * Vector2(44, -44), 20, Color(1, 1, 1, 0.35))
+			simge("halka", q.b, 96, Color(1, 1, 1, 0.45))
+			simge("daire", q.b + git * Vector2(44, -44), 42, Color(1, 1, 1, 0.35))
 	if h.can < 35 and h.can > 0:
 		canlar.draw_rect(Rect2(Vector2.ZERO, kok.size), Color(0.5, 0, 0, 0.16 * (1.0 - h.can / 35.0) + 0.04))
 
@@ -529,6 +591,7 @@ func kontrol_karti() -> void:
 		g.add_child(a)
 		g.add_child(yazi(q[1], 14))
 	v.add_child(g)
+	v.add_child(yazi("Simgeler: game-icons.net (CC BY 3.0)", 11))
 	v.add_child(dugme("Geri", menu))
 
 
@@ -942,7 +1005,7 @@ func yonu(x: float, y: float) -> float:
 func yaralan(g: float, x: float, z: float) -> void:
 	if kac_t > 0.12 or h.can <= 0 or bitti:
 		return
-	if kalkan and vt <= 0 and absf(angle_difference(h.a, atan2(x - h.x, z - h.z))) < 1.25:
+	if kalkan and vt <= 0 and absf(angle_difference(h.a + h.bel, atan2(x - h.x, z - h.z))) < 1.25:
 		cal("kalkan", 0, 0, 3)
 		cal("celik%d" % (randi() % 3), 0, 0, -4)
 		sarsinti = 0.1
@@ -1010,6 +1073,8 @@ func _process(ham_dt: float) -> void:
 	else:
 		kamera(dt)
 		ordu.ciz(cam.position, kmt.y if kmt.acik else cy, dt)
+	if soguk:
+		isit()
 	serit_ciz()
 	adim_sesi()
 	agiz_adim(dt)
@@ -1089,23 +1154,34 @@ func kahraman(dt: float) -> void:
 			vurus()
 		var yav := 0.25 if vt > 0 else (0.4 if geriyor or kalkan else 1.0)
 		h.hz = lerpf(h.hz, l * 4.8 * yav, 1 - exp(-dt * 9))
-		if geriyor or kalkan or (vt > 0 and silah == "yay"):
-			h.a += angle_difference(h.a, cy) * (1 - exp(-dt * 14))
+		var nis: bool = geriyor or kalkan or (vt > 0 and silah == "yay")
+		if nis:  # gövde hedefe bakar, bacaklar gidilen yöne; geri çekilirken adım tersine
+			if l > 0.1:
+				yur_a = yonu(x, y)
+				geri_adim = absf(angle_difference(cy, yur_a)) > (1.4 if geri_adim else 1.75)
+			var ayak := yur_a + (PI if geri_adim else 0.0) if h.hz > 0.3 else cy
+			h.a += angle_difference(h.a, ayak) * (1 - exp(-dt * 12))
 		elif l > 0.1:
 			h.a += angle_difference(h.a, yonu(x, y)) * (1 - exp(-dt * 10))
+		if not nis:
+			geri_adim = false
+		var bh := clampf(angle_difference(h.a, cy), -1.75, 1.75) if nis else 0.0
+		h.bel = lerpf(h.bel, bh, 1 - exp(-dt * 14))
+		if absf(h.bel) < 0.02 and bh == 0:
+			h.bel = 0
 		if vt <= 0:
 			h.hiz = 1.0
 			if geriyor:
 				if h.hz > 0.3 and ger > 0.5:
 					ordu.oyna(h, "Yay_Yuru_Loop")
-					h.hiz = clampf(h.hz, 0.5, 2.0)
+					h.hiz = clampf(h.hz, 0.5, 2.0) * (-1.0 if geri_adim else 1.0)
 				elif h.kl != "Yay_Cek":
 					ordu.oyna(h, "Yay_Cek")
 					h.s = ger * 0.62
 			elif kalkan:
 				ordu.oyna(h, "Kalkan_Yuru_Loop" if h.hz > 0.3 else "Kalkan_Loop")
 				if h.hz > 0.3:
-					h.hiz = clampf(h.hz, 0.5, 2.0)
+					h.hiz = clampf(h.hz, 0.5, 2.0) * (-1.0 if geri_adim else 1.0)
 			else:
 				var egil: bool = hik.acik and l > 0.1 and h.hz <= 3.2 and hik.fark_var()
 				if egil:
@@ -1116,7 +1192,7 @@ func kahraman(dt: float) -> void:
 				else:
 					ordu.oyna(h, "Idle_Shield_Loop" if silah == "kilic" else "Idle_Loop")
 	# nişanda ve kalkan arkasında yana da yürünür
-	var yn: float = yonu(x, y) if (geriyor or kalkan) and l > 0.1 else h.a
+	var yn: float = yur_a if geriyor or kalkan or (vt > 0 and silah == "yay") else h.a
 	h.x += sin(yn) * h.hz * dt
 	h.z += cos(yn) * h.hz * dt
 	dunya.carp(h)
@@ -1382,9 +1458,11 @@ func serit_ciz() -> void:  # vururken kılıcın bıraktığı ışık
 
 func olc(dt: float) -> void:
 	goster -= dt
+	uzun = maxf(uzun, dt)
 	if goster < 0:
 		goster = 0.5
-		bilgi.text = "%d kare/sn" % Engine.get_frames_per_second() if basla else ""
+		bilgi.text = "%d kare/sn · %d ms" % [Engine.get_frames_per_second(), uzun * 1000] if basla else ""
+		uzun = 0.0
 	if not basla or bitti or dt > 0.5:
 		return
 	gecen += dt
@@ -1392,7 +1470,15 @@ func olc(dt: float) -> void:
 		kare.append(dt)
 	# telefon zorlanırsa önce keskinlik, sonra gölge düşer
 	yavas = lerpf(yavas, dt, 0.03)
-	if gecen > 4.0 and yavas > 1.0 / 38.0:
+	kare_n += 1
+	if dt > 0.023:
+		yavas_n += 1
+	var dar := yavas > 1.0 / 38.0
+	if kare_n >= 120:  # iki saniyede karelerin sekizde biri kaçıyorsa da hafifle
+		dar = dar or yavas_n > 15
+		kare_n = 0
+		yavas_n = 0
+	if gecen > 4.0 and dar:
 		yavas = 0.0
 		var o := get_viewport().scaling_3d_scale
 		if get_viewport().msaa_3d != Viewport.MSAA_DISABLED:

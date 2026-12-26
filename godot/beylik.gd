@@ -6,7 +6,7 @@ const DIV := Vector2(-0.4, 2.6)
 const AYB := Vector2(18, 82)
 const UCRET := [60, 60, 80]
 const VERGI := ["az", "orta", "ağır"]
-const GELIR := [6, 12, 20]
+const GELIR := [8, 16, 26]  # her sabah köy başına
 const KAZANC := ["At yetiştiren köy: er meydanında artık atlı tutabilirsin.", "Taş ustaları: askerlerin zırhı sağlamlaştı.", "Avcı köyü: okçu artık yarı fiyatına."]
 
 var hk: Node
@@ -91,7 +91,7 @@ func liste() -> Array:  # [ad, bitti, görev yazısı, yer]
 	for i in 3:
 		var ad: String = d3.KAMP[i].kisa
 		var az: bool = D.altin < UCRET[i]
-		l.append(["%s köyünü kur" % ad, D.koy[i] == 1, "Altın bul (%d/%d): çete yen ya da sabah vergisini bekle" % [D.altin, UCRET[i]] if az else "%s: köy kur (%d altın)" % [ad, UCRET[i]], yakin_cete() if az else d3.KAMP[i].p])
+		l.append(["%s köyünü kur" % ad, D.koy[i] == 1, "Altın bul %d/%d · çete yen" % [D.altin, UCRET[i]] if az else "%s: köy kur (%d altın)" % [ad, UCRET[i]], yakin_cete() if az else d3.KAMP[i].p])
 	if D.div >= 1 + koy_say() or D.div >= 4:
 		l.append(["Halkı dinle (%d/4)" % D.div, D.div >= 4, "Dilekçeyi dinle", DIV])
 	l.append(["Aybike Hatun’la ittifak", D.ayb == 1, "Karaçam’ın hatunuyla görüş", AYB])
@@ -197,7 +197,7 @@ func vergi() -> void:
 			D.ver = i
 			d3.kaydet()
 			ana.haber("Vergi: %s" % VERGI[i])])
-	hk.konus([["Divan", "Halkın memnuniyeti: %d. Vergi şimdi: %s. Her sabah toplanır." % [D.sad, VERGI[D.ver]]]], l)
+	hk.konus([["Divan", "Halkın memnuniyeti: %d. Vergi şimdi: %s. Her sabah toplanır; gün beş dakika sürer." % [D.sad, VERGI[D.ver]]]], l)
 
 
 func halk(n: int) -> void:
@@ -299,6 +299,10 @@ func kurulus_adim(dt: float) -> void:
 		hk.sonra(1.2, func(): hk.soyle(KAZANC[i], 5)), 2.0)
 
 
+func gelir() -> int:  # bu sabahın vergisi
+	return 0 if d3.D.g < 8 or d3.D.sad < 25 else GELIR[d3.D.ver] * koy_say()
+
+
 func sabah() -> void:  # vergi ve halk
 	var D: Dictionary = d3.D
 	if D.g < 8 or koy_say() == 0:
@@ -307,7 +311,7 @@ func sabah() -> void:  # vergi ve halk
 	if D.sad < 25:
 		hk.soyle("Halk vergi vermedi. Sokakta adın kötü anılıyor.", 4)
 		return
-	D.altin += GELIR[D.ver] * koy_say()
+	D.altin += gelir()
 
 
 # ---------- düello ----------

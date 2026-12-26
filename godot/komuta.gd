@@ -50,19 +50,19 @@ func secili() -> Array:
 
 # ---------- düğmeler ----------
 func dugmeler() -> Array:
-	var l := [["Hücum", 60], ["Tut", 42], ["Peşimden", 76], ["Dövüş" if acik else "Komuta", 66]]
+	var l := [["Hücum", 44], ["Tut", 44], ["Peşimden", 44], ["Dövüş" if acik else "Komuta", 44]]
 	if ana.hik.acik:
 		if not ana.hik.emirli:
 			return []
 		if ana.hik.as_ < 20 or ana.hik.as_ in [32, 41, 42, 43, 50, 60, 62, 63, 64] or not acik and ana.hik.d3.er_say() < 8:
 			l.pop_back()
 		if ana.hik.as_ == 20 and not acik:
-			l.append(["Harita", 58])
+			l.append(["Harita", 44])
 	var r := []
 	var sx: float = ana.kok.size.x - 14
 	for i in range(l.size() - 1, -1, -1):
 		sx -= l[i][1]
-		r.push_front([Rect2(sx, 12, l[i][1], 30), l[i][0]])
+		r.push_front([Rect2(sx, 12, l[i][1], 38), l[i][0]])
 		sx -= 6
 	return r
 
@@ -271,7 +271,7 @@ func ciz(cn: Control, f: Font) -> void:
 			if {"Hücum": "saldir", "Tut": "tut", "Peşimden": "izle"}.get(b[1], "") == m.emir:
 				v = true
 		cn.draw_style_box(ana.kutu(Color("#c79a4a") if b[1] in ["Komuta", "Dövüş", "Harita"] else (Color(0.5, 0.17, 0.18, 0.9) if v else Color(0.2, 0.14, 0.16, 0.75)), 6, 0), b[0])
-		cn.draw_string(f, b[0].position + Vector2(0, 20), b[1], HORIZONTAL_ALIGNMENT_CENTER, b[0].size.x, 13, Color("#2a1a20") if b[1] in ["Komuta", "Dövüş", "Harita"] else Color.WHITE)
+		ana.simge({"Hücum": "hucum", "Tut": "tut", "Peşimden": "izle", "Komuta": "komuta", "Dövüş": "kilic", "Harita": "harita"}[b[1]], b[0].get_center(), 27, Color("#2a1a20") if b[1] in ["Komuta", "Dövüş", "Harita"] else Color.WHITE)
 	for k in kartlar():
 		var r: Rect2 = k[0]
 		var v: bool = sec == k[1] or (sec == null and k[1] != null)

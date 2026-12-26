@@ -19,7 +19,7 @@ Godot 4.8, Compatibility çizicisi. Güncel oyun bu: yedi bölüm (hikâye tamam
 - `arac/`: `yap.gd` (tarayıcı denemesinden dışa aktarılan `ham.json` → Godot modelleri), `bak.gd` (ekran görüntüsü), `sim.gd` (savaş dengesi), `bolum1.gd` (bölümü kendi kendine oynar: `--fixed-fps 30 -s arac/bolum1.gd -- 0` at, `-- 1` orman), `bolum2.gd` (aynısı ikinci bölüm için), `bolum3.gd` (serbest dünya), `bolum4.gd` (`-- 0` koçbaşı, `-- 1` gece), `bolum5.gd` (`-- 0` Tilbe, `-- 1` Yamaç), `bolum6.gd` (`-- 0` beylik ve kazık, `-- 0 x` yalnız savaş, `-- 1` pusu), `bolum7.gd` (`-- 0`, `-- 1`), `hareket_bak.gd` (hareketleri kare kare gösterir), `ayak.gd` (ayağın kaymadığı hızı ölçer), `konusma_bak.gd` (konuşma kameraları), `kayit.gd` (deneme kaydı ayrı mı), `gecis.gd` ve `gecis5.gd` (serbest dünya ↔ 4. ve 5. bölüm), `yurume.gd` (yürürken kamera dönmesin), `index.html` (yayın sayfası).
 - Çıktı: `godot --headless --export-release Web` (iş parçacıksız web şablonu).
 
-Gövde, hareket, ev ve ağaçlar: Quaternius (CC0). Kıyafet, zırh ve işaretler bu oyuna özgü. Yazı tipleri: Alegreya, Inter (SIL OFL). Sesler kodla üretildi.
+Gövde, hareket, ev ve ağaçlar: Quaternius (CC0). Kıyafet, zırh ve işaretler bu oyuna özgü. Yazı tipleri: Alegreya, Inter (SIL OFL). Sesler kodla üretildi. Düğme simgeleri: game-icons.net (CC BY 3.0), `arac/simge.py` ile üretilir. Takılma ölçümü: `arac/takilma_olc.py`.
 
 ## Kurallar
 

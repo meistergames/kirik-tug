@@ -9,6 +9,13 @@ canvas{display:block;outline:none;touch-action:none}
 #y b{font:800 40px/1 Georgia,serif}#c{width:220px;height:6px;background:#0006;border-radius:3px;overflow:hidden}#c i{display:block;height:100%;width:2%;background:#c79a4a}
 </style></head><body><canvas id="canvas"></canvas>
 <div id="y"><b>Kırık Tuğ</b><div id="c"><i></i></div><span id="m">İlk açılışta yaklaşık 40 MB iniyor</span></div>
+<script>
+// Motor her karede kartın kırpma ve hedef durumunu soruyor; soru kartın bitmesini bekletiyor. Durumu burada tutup hemen cevaplarız.
+(()=>{const P=window.WebGL2RenderingContext&&WebGL2RenderingContext.prototype;if(!P)return;const sar=(n,f)=>{const g=P[n];P[n]=function(a,b,c){f(this,a,b);return g.apply(this,arguments)}};
+sar('enable',(x,a)=>{if(a===3089)x._k=true});sar('disable',(x,a)=>{if(a===3089)x._k=false});
+sar('bindFramebuffer',(x,a,b)=>{if(a!==36008)x._f=b||null});sar('deleteFramebuffer',(x,a)=>{if(a&&x._f===a)x._f=null});
+const g=P.getParameter;P.getParameter=function(a){return a===3089?!!this._k:a===36006?this._f||null:g.call(this,a)}})();
+</script>
 <script src="oyun.js"></script>
 <script>
 const $=i=>document.getElementById(i),hata=t=>{$('y').style.display='grid';$('c').style.display='none';$('m').textContent=t};

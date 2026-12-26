@@ -204,6 +204,26 @@ func _ready() -> void:
 	halka = duz_kume(QuadMesh.new(), 70, hm)
 
 
+var dugum := {}  # küme -> sahnedeki düğümü
+
+
+func isit(p: Vector3) -> void:  # her kümeden bir tane çizdirip malzemeleri önceden hazırlar
+	for mm: MultiMesh in dugum:
+		if mm.visible_instance_count == 0:
+			if buf.has(mm):
+				yaz(buf[mm], 0, h)
+				buf[mm][3] = p.x
+				buf[mm][7] = p.y
+				buf[mm][11] = p.z
+				mm.buffer = buf[mm]
+			else:
+				mm.set_instance_transform(0, Transform3D(Basis(), p))
+		else:
+			mm.set_instance_transform(0, Transform3D(Basis(), p))
+		mm.visible_instance_count = 1
+		dugum[mm].visible = true
+
+
 func duz_kume(me: Mesh, n: int, m: StandardMaterial3D) -> MultiMesh:
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
@@ -219,6 +239,7 @@ func duz_kume(me: Mesh, n: int, m: StandardMaterial3D) -> MultiMesh:
 	d.custom_aabb = AABB(Vector3(-120, -10, -120), Vector3(240, 40, 240))
 	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(d)
+	dugum[mm] = d
 	return mm
 
 
@@ -258,6 +279,7 @@ func kur_kume(me: ArrayMesh, m: Array, n: int, golge: bool) -> MultiMesh:
 	d.custom_aabb = AABB(Vector3(-120, -10, -120), Vector3(240, 40, 240))
 	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if golge else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(d)
+	dugum[mm] = d
 	var b := PackedFloat32Array()
 	b.resize(n * 20)
 	b.fill(1.0)
@@ -634,7 +656,7 @@ func bitti_mi() -> void:
 
 func satir(u: Er) -> float:
 	var c: Array = KL[u.kl]
-	var s := fmod(u.s, c[2]) if u.don else minf(u.s, c[2] * 0.99)
+	var s := fposmod(u.s, c[2]) if u.don else minf(u.s, c[2] * 0.99)
 	return c[0] + minf(c[1] - 1, floorf(s * c[3]))
 
 
@@ -643,7 +665,7 @@ func oyna(u: Er, k: String) -> void:
 		return
 	u.es = satir(u)
 	u.mix = 0
-	var f: float = fmod(u.s, KL[u.kl][2]) / KL[u.kl][2] if ADIM.has(k) and ADIM.has(u.kl) else 0.0  # adım kaldığı yerden sürer
+	var f: float = fposmod(u.s, KL[u.kl][2]) / KL[u.kl][2] if ADIM.has(k) and ADIM.has(u.kl) else 0.0  # adım kaldığı yerden sürer
 	u.kl = k
 	u.s = f * KL[k][2]
 	u.don = k.ends_with("Loop")
@@ -1263,6 +1285,8 @@ func ciz(k: Vector3, cy: float, _dt: float) -> void:
 	isaret_ciz()
 	if kz:
 		isaret.visible_instance_count = 0
+	for mm: MultiMesh in dugum:  # boş küme çizim sırasına hiç girmesin
+		dugum[mm].visible = mm.visible_instance_count > 0
 
 
 # ---------- okçular ve oklar ----------
