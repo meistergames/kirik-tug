@@ -7,17 +7,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2a1a20;color:#f1e6d6;
 canvas{display:block;outline:none;touch-action:none}
 #y{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;background:#2a1a20;overflow:hidden;touch-action:none}
 #y.dik,#yk.dik{width:100vh;width:100dvh;height:100vw;left:100vw;transform:rotate(90deg);transform-origin:0 0}
-#oa{position:absolute;inset:0;width:100%;height:100%}
+#y b{position:absolute;left:0;right:0;top:50%;margin-top:-46px;text-align:center;color:#f2dfbb;font:800 44px/1.1 Georgia,serif}
 #m,#yk span.t{color:#f2dfbb;font:600 17px/1 system-ui,sans-serif;text-shadow:0 1px 6px #000c}
-#m{position:absolute;left:0;right:0;bottom:24px;text-align:center;pointer-events:none}
-#b{position:absolute;left:50%;bottom:16px;width:76px;height:76px;margin-left:-38px;border:0;border-radius:50%;padding:0;background:radial-gradient(circle at 50% 35%,#d8323c,#8a141c);box-shadow:0 0 0 3px #f0c46a,0 6px 22px #000a;display:none;place-items:center;animation:at 1.3s ease-in-out infinite;cursor:pointer}
-#y.hazir #b{display:grid}#y.hazir #m{display:none}#b svg{width:40px;height:40px;margin-left:4px}
-@keyframes at{50%{transform:scale(1.1);box-shadow:0 0 0 3px #ffdf94,0 0 30px #ffb84a}}
+#m{position:absolute;left:0;right:0;top:50%;margin-top:18px;text-align:center}
 #yk{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;pointer-events:none;visibility:hidden}#yk.a{visibility:visible}#yk span.t{position:absolute;left:0;right:0;bottom:24px;text-align:center}
 .n i{font-style:normal;animation:n 1.5s infinite steps(1);opacity:0;will-change:opacity}.n i:nth-child(1){animation-name:n1}.n i:nth-child(2){animation-name:n2}.n i:nth-child(3){animation-name:n3}
 @keyframes n1{0%{opacity:0}20%,100%{opacity:1}}@keyframes n2{0%{opacity:0}45%,100%{opacity:1}}@keyframes n3{0%{opacity:0}70%,100%{opacity:1}}
 </style></head><body><canvas id="canvas"></canvas>
-<div id="y"><canvas id="oa"></canvas><span id="m">yükleniyor<span class="n"><i>.</i><i>.</i><i>.</i></span></span><button id="b" aria-label="Oyna"><svg viewBox="0 0 512 512"><path fill="#fff4dc" d="M106.854 106.002a26.003 26.003 0 0 0-25.64 29.326c16 124 16 117.344 0 241.344a26.003 26.003 0 0 0 35.776 27.332l298-124a26.003 26.003 0 0 0 0-48.008l-298-124a26 26 0 0 0-10.136-1.994"/></svg></button></div>
+<div id="y"><b>Kırık Tuğ</b><span id="m">yükleniyor<span class="n"><i>.</i><i>.</i><i>.</i></span></span></div>
 <div id="yk"><span class="t">yükleniyor<span class="n"><i>.</i><i>.</i><i>.</i></span></span></div>
 <script>
 // Motor her karede kartın kırpma ve hedef durumunu soruyor; soru kartın bitmesini bekletiyor. Durumu burada tutup hemen cevaplarız.
@@ -26,22 +23,16 @@ sar('enable',(x,a)=>{if(a===3089)x._k=true});sar('disable',(x,a)=>{if(a===3089)x
 sar('bindFramebuffer',(x,a,b)=>{if(a!==36008)x._f=b||null});sar('deleteFramebuffer',(x,a)=>{if(a&&x._f===a)x._f=null});
 const g=P.getParameter;P.getParameter=function(a){return a===3089?!!this._k:a===36006?this._f||null:g.call(this,a)}})();
 </script>
-<script src="ok.js"></script>
 <script src="oyun.js"></script>
 <script>
 const yuk=window.yuk=v=>document.getElementById('yk').classList.toggle('a',!!v);
 const $=i=>document.getElementById(i),dokun=navigator.maxTouchPoints>0;
 const don=()=>{const d=dokun&&innerHeight>innerWidth;for(const k of['y','yk'])$(k).classList.toggle('dik',d)};don();addEventListener('resize',don);
-let ok=null;try{ok=OkAtis($('y'),$('oa'))}catch(e){console.warn(e)}
-const hata=t=>{$('y').classList.remove('hazir');$('y').style.display='';$('m').textContent=t};
+const hata=t=>{$('y').style.display='';$('m').textContent=t};
 const eksik=Engine.getMissingFeatures({threads:false});
 if(eksik.length)hata('Bu tarayıcı oyunu açamıyor: '+eksik.join(', '));
 else{
-const e=new Engine({args:['--main-pack','oyun.pck'],canvas:$('canvas'),canvasResizePolicy:2,executable:'oyun',mainPack:'oyun.pck',focusCanvas:true,fileSizes:{"oyun.pck":@PCK,"oyun.wasm":@WASM}}),dur=t=>hata('Oyun açılamadı. Sayfayı yenile. ('+(t.message||t)+')');
-let basladi=false;
-// motorun açılışı sayfayı birkaç saniye dondurur; atış sürerken başlatılmaz, oynat simgesi beklenir
-const basla=()=>{if(basladi)return;basladi=true;$('y').classList.remove('hazir');setTimeout(()=>e.start().then(()=>{$('y').style.display='none';if(ok)ok.kapat()},dur),120)};
-$('b').onclick=basla;
-Promise.all([e.init('oyun'),e.preloadFile('oyun.pck','oyun.pck',@PCK)]).then(()=>{const bak=()=>{if(basladi)return;if(!ok||!ok.oynuyor())return basla();$('y').classList.add('hazir');setTimeout(bak,500)};bak()},dur);
+const e=new Engine({canvas:$('canvas'),canvasResizePolicy:2,executable:'oyun',mainPack:'oyun.pck',focusCanvas:true,fileSizes:{"oyun.pck":@PCK,"oyun.wasm":@WASM}}),dur=t=>hata('Oyun açılamadı. Sayfayı yenile. ('+(t.message||t)+')');
+e.startGame({}).then(()=>{$('y').style.display='none'},dur);
 }
 </script></body></html>
