@@ -5,6 +5,7 @@ uniform float doku = 1.0;
 uniform vec2 konusan = vec2(9999.0);  // konuşanın yeri
 uniform float agiz = 0.0;
 varying flat float kirp;
+global uniform float islak;
 const float BAS = 1.5687;
 void vertex() {
 	ham = VERTEX;
@@ -34,8 +35,13 @@ void fragment() {
 	if (kirp > 0.5 && ham.z > 0.06 && abs(abs(ham.x) - 0.0315) < 0.0168 && abs(ham.y - BAS - 0.1265) < 0.0125) {
 		ALBEDO = vec3(0.36, 0.19, 0.11);
 	}
+	// kullanılmış deri ve kumaş: eteklerde çamur, sırtta aşınma; yağmurda ıslanır
+	float leke = hh(floor(ham * 19.0)) * 0.5 + hh(floor(ham * 41.0)) * 0.5;
+	float cam = smoothstep(0.52, 0.06, ham.y + (leke - 0.5) * 0.30) * (0.45 + 0.4 * islak);
+	ALBEDO = mix(ALBEDO, vec3(0.075, 0.052, 0.036), cam);
+	ALBEDO *= mix(1.0, 0.84, islak * (1.0 - yz * 0.5));
 	RIM = 0.35;
 	RIM_TINT = 0.6;
-	ROUGHNESS = 0.86;
-	SPECULAR = 0.3;
+	ROUGHNESS = mix(0.86, 0.46, islak);
+	SPECULAR = mix(0.3, 0.5, islak);
 }

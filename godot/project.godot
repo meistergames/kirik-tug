@@ -24,3 +24,10 @@ lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/size.mobile=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+
+[shader_globals]
+
+islak={
+"type": "float",
+"value": 0.0
+}

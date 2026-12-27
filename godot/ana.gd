@@ -141,6 +141,11 @@ func harita(ad: String) -> void:
 	dunya.harita = ad
 	dunya.hal = hal
 	add_child(dunya)
+	if kal_iste != kalite:
+		kalite_kur(kal_iste)
+	else:
+		dunya.gunes.shadow_enabled = golge
+		dunya.kalite(kalite)
 	soguk = true
 
 
@@ -460,8 +465,8 @@ func ciz_canlar() -> void:
 			var tus: String = "" if d[0] == vur_yer() else {yay = "Q", kilic = "Q", siyril = "boşluk", kalkan = "sağ tık", at = "F"}.get(d[2], "")
 			canlar.draw_string(f, d[0] + Vector2(-50, d[1] * 0.78), tus, HORIZONTAL_ALIGNMENT_CENTER, 100, 11, Color("#ffd98a"))
 	if not dokunmatik and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and kilit_yok < 2:
-		canlar.draw_string_outline(f, Vector2(kok.size.x / 2 - 200, kok.size.y - 14), "Tıkla: fareyle etrafına bak", HORIZONTAL_ALIGNMENT_CENTER, 400, 13, 4, Color(0, 0, 0, 0.6))
-		canlar.draw_string(f, Vector2(kok.size.x / 2 - 200, kok.size.y - 14), "Tıkla: fareyle etrafına bak", HORIZONTAL_ALIGNMENT_CENTER, 400, 13, Color("#ffd98a"))
+		canlar.draw_string_outline(f, Vector2(kok.size.x / 2 - 200, kok.size.y - 14), "Tıkla", HORIZONTAL_ALIGNMENT_CENTER, 400, 13, 4, Color(0, 0, 0, 0.6))
+		canlar.draw_string(f, Vector2(kok.size.x / 2 - 200, kok.size.y - 14), "Tıkla", HORIZONTAL_ALIGNMENT_CENTER, 400, 13, Color("#ffd98a"))
 	if silah == "yay":
 		canlar.draw_string(f, vur_yer() + Vector2(-50, 26 if dokunmatik else 32), "%d ok" % okum, HORIZONTAL_ALIGNMENT_CENTER, 100, 13)
 	for q in parmak.values():
@@ -1043,7 +1048,7 @@ func binis_dus() -> void:
 
 # ---------- her kare ----------
 func _process(ham_dt: float) -> void:
-	var dt := minf(0.05, ham_dt)
+	var dt := minf(0.05, duz_dt(ham_dt))
 	if h == null:
 		return
 	if dur_t > 0:
@@ -1468,23 +1473,59 @@ func olc(dt: float) -> void:
 	gecen += dt
 	if gecen > 2.0:
 		kare.append(dt)
-	# telefon zorlanırsa önce keskinlik, sonra gölge düşer
+	# cihaz zorlanıyorsa görüntü bir kademe hafifler. Değişimin kendisi takılma yapar:
+	# küçük kaçaklarda yeni harita açılana kadar beklenir, seçilen kademe kaydedilir
 	yavas = lerpf(yavas, dt, 0.03)
 	kare_n += 1
 	if dt > 0.023:
 		yavas_n += 1
-	var dar := yavas > 1.0 / 38.0
-	if kare_n >= 120:  # iki saniyede karelerin sekizde biri kaçıyorsa da hafifle
-		dar = dar or yavas_n > 15
+	if kare_n >= 300:
+		if yavas_n > 40:
+			kal_iste = mini(kalite + 1, 7)
 		kare_n = 0
 		yavas_n = 0
-	if gecen > 4.0 and dar:
+	if gecen > 5.0 and yavas > 1.0 / 36.0:
 		yavas = 0.0
-		var o := get_viewport().scaling_3d_scale
-		if get_viewport().msaa_3d != Viewport.MSAA_DISABLED:
-			get_viewport().msaa_3d = Viewport.MSAA_DISABLED
-		elif o > olcek * 0.55:
-			get_viewport().scaling_3d_scale = o * 0.86
-		elif golge:
-			golge = false
-			dunya.gunes.shadow_enabled = false
+		gecen = -7.0
+		kalite_kur(kalite + 1)
+
+
+var kalite := 0
+var kal_iste := 0
+
+
+func kalite_kur(k: int) -> void:
+	kalite = clampi(k, 0, 7)
+	kal_iste = kalite
+	var v := get_viewport()
+	v.msaa_3d = Viewport.MSAA_2X if kalite == 0 else Viewport.MSAA_DISABLED
+	v.scaling_3d_scale = olcek * pow(0.87, maxi(0, kalite - 1))
+	golge = kalite < 7
+	if dunya:
+		dunya.gunes.shadow_enabled = golge
+		dunya.kalite(kalite)
+	hik.cfg.set_value("oyun", "kalite", kalite)
+
+
+func yukleniyor(v: bool) -> void:  # noktalar sayfada döner; oyun donarken bile durmaz
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("yuk(%d)" % int(v))
+
+
+# ekran kareleri düzgün gelir ama ölçülen süre 1-3 ms oynar; hareket buna uyunca titrer
+var ort_dt := 0.0167
+var hata_dt := 0.0
+
+
+func duz_dt(d: float) -> float:
+	if d > 0.05 or absf(d - ort_dt) > ort_dt * 0.4:
+		if absf(d - ort_dt) > ort_dt * 0.4 and d < 0.05:
+			ort_dt = lerpf(ort_dt, d, 0.1)
+		hata_dt = 0.0
+		return d
+	ort_dt = lerpf(ort_dt, d, 0.04)
+	hata_dt += d - ort_dt
+	if absf(hata_dt) > ort_dt * 0.8:
+		hata_dt = 0.0
+		return d
+	return ort_dt

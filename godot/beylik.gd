@@ -66,11 +66,20 @@ func kur_dunya() -> void:  # serbest.gd her kuruluşta çağırır
 				for q in 3:
 					d3.kisi("okcu", p + Vector2(-4.5 + q * 1.5, -2.6), PI, "Idle_Loop")
 	if D.g >= 8:
-		if D.ayb == 0:
-			ayb = d3.kisi("aybike", AYB, PI, "Idle_Shield_Loop")
-			d3.kisi("okcu", AYB + Vector2(1.8, 1.2), PI, "Idle_Loop")
-			d3.kisi("mizrakli", AYB + Vector2(-1.8, 1.2), PI, "Idle_Loop")
+		ayb_cik()
 		dilekci_cik()
+
+
+func ayb_cik() -> void:  # Aybike ve muhafızları taşların önünde bekler
+	if d3.D.ayb != 0 or duello or var_mi(ayb):
+		return
+	ayb = d3.kisi("aybike", AYB, PI, "Idle_Shield_Loop")
+	for q in [["okcu", 1.8, 1.2], ["mizrakli", -1.8, 1.2], ["okcu", 3.2, 2.6], ["mizrakli", -3.2, 2.6]]:
+		d3.kisi(q[0], AYB + Vector2(q[1], q[2]), PI, "Idle_Loop")
+
+
+func var_mi(u) -> bool:  # kişi gerçekten sahnede mi; yoksa yanında seçenek çıkmaz
+	return u != null and u.olu == 0 and u in ana.ordu.l
 
 
 func koy_say() -> int:
@@ -149,8 +158,8 @@ func etki(p: Vector2) -> Array:
 	if D.g != 8:
 		return []
 	if p.distance_to(DIV) < 2.4:
-		return [DIV, "Dinle", dilekce] if dilekci else [DIV, "Vergiyi ayarla", vergi]
-	if D.ayb == 0 and p.distance_to(AYB) < 3.4:
+		return [DIV, "Dinle", dilekce] if var_mi(dilekci) else [DIV, "Vergiyi ayarla", vergi]
+	if D.ayb == 0 and p.distance_to(AYB) < 3.4 and var_mi(ayb):
 		return [AYB, "Konuş", ayb_kon]
 	for i in 3:
 		if D.koy[i] == 0 and p.distance_to(d3.KAMP[i].p) < 4:
@@ -169,6 +178,7 @@ func bey_kon() -> void:
 				D.g = 8
 				d3.kaydet()
 				dilekci_cik()
+				ayb_cik()
 				hk.soyle("Haritada kışın işlerini görebilirsin.", 4))
 		return
 	if D.g == 8:
@@ -385,6 +395,8 @@ func duello_adim() -> void:
 
 
 func adim_dunya(dt: float) -> void:
+	if d3.D.g == 8 and not duello and d3.D.ayb == 0 and not var_mi(ayb):
+		ayb_cik()
 	if kurulus:
 		kurulus_adim(dt)
 	elif duello:

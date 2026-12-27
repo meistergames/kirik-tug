@@ -98,7 +98,9 @@ KIY.koyluK=ortu(giydir({...ORT,sapka:1,sakal:0,ten:0xc8986e,kaftan:0x7a4a3a,yaka
  y('e_kazik',A=>{for(const[x,a]of[[-.35,-.12],[.3,.1]]){A(new T.CylinderGeometry(.05,.065,1.7,7).translate(0,.85,0).rotateX(.7).rotateZ(a).translate(x,-.1,0),0x6a4a34);A(new T.ConeGeometry(.052,.3,7).translate(0,1.84,0).rotateX(.7).rotateZ(a).translate(x,-.1,0),0xc0a07a)}A(new T.CylinderGeometry(.04,.04,1.3,6).rotateZ(PI/2).translate(0,.42,.32),0x5a3e2c)})}
 self.DOK=()=>{const out={kl:{},m:{}},k=h,sk=k.dis.children[0].skeleton,B=sk.bones,nb=B.length+2,I4=new T.Matrix4,q1=new T.Quaternion,q2=new T.Quaternion,wp=n=>B[KI[n]].getWorldPosition(V3(0,0,0));
  k.dis.position.set(0,0,0);k.dis.rotation.set(0,0,0);k.mx.stopAllAction();
- const ornek=(a,t)=>{k.mx.stopAllAction();const y=k.mx.clipAction(CL[a]);y.reset();y.enabled=true;y.setEffectiveWeight(1);y.setLoop(T.LoopRepeat);y.play();y.time=Math.min(CL[a].duration*.9995,t%CL[a].duration);k.mx.update(0);k.dis.updateMatrixWorld(true)};
+ const ILK=B.map(b=>[b.quaternion.clone(),b.position.clone()]);
+ // karıştırıcı değişmeyen kemiği yeniden yazmaz; her örnekte sıfırdan başlanır, yoksa önceki karenin dönüşü birikir
+ const ornek=(a,t)=>{k.mx.stopAllAction();k.mx.uncacheRoot(k.mx.getRoot());B.forEach((b,i)=>{b.quaternion.copy(ILK[i][0]);b.position.copy(ILK[i][1])});const y=k.mx.clipAction(CL[a]);y.reset();y.enabled=true;y.setEffectiveWeight(1);y.setLoop(T.LoopRepeat);y.play();y.time=Math.min(CL[a].duration*.9995,t%CL[a].duration);k.mx.update(0);k.dis.updateMatrixWorld(true)};
  const al=()=>B.map(b=>[b.quaternion.clone(),b.position.clone()]);
  const rotW=(n,q)=>{const b=B[KI[n]];b.parent.getWorldQuaternion(q1);b.getWorldQuaternion(q2);b.quaternion.copy(q1.invert().multiply(q.clone().multiply(q2)));b.updateMatrixWorld(true)};
  const don=(a,b)=>new T.Quaternion().setFromUnitVectors(a.clone().normalize(),b.clone().normalize());

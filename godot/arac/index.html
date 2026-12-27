@@ -6,9 +6,13 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#2a1a20;color:#f1e6d6;font:600 15px/1.4 system-ui,sans-serif;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 canvas{display:block;outline:none;touch-action:none}
 #y{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:#2a1a20;text-align:center;padding:20px}
-#y b{font:800 40px/1 Georgia,serif}#c{width:220px;height:6px;background:#0006;border-radius:3px;overflow:hidden}#c i{display:block;height:100%;width:2%;background:#c79a4a}
+#y b{font:800 44px/1.1 Georgia,serif}
+#yk{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));text-align:center;color:#e6d3b0;font-size:17px;pointer-events:none;visibility:hidden}#yk.a{visibility:visible}
+.n i{font-style:normal;animation:n 1.5s infinite steps(1);opacity:0;will-change:opacity}.n i:nth-child(1){animation-name:n1}.n i:nth-child(2){animation-name:n2}.n i:nth-child(3){animation-name:n3}
+@keyframes n1{0%{opacity:0}20%,100%{opacity:1}}@keyframes n2{0%{opacity:0}45%,100%{opacity:1}}@keyframes n3{0%{opacity:0}70%,100%{opacity:1}}
 </style></head><body><canvas id="canvas"></canvas>
-<div id="y"><b>Kırık Tuğ</b><div id="c"><i></i></div><span id="m">İlk açılışta yaklaşık 40 MB iniyor</span></div>
+<div id="y"><b>Kırık Tuğ</b><span id="m">yükleniyor<span class="n"><i>.</i><i>.</i><i>.</i></span></span></div>
+<div id="yk">yükleniyor<span class="n"><i>.</i><i>.</i><i>.</i></span></div>
 <script>
 // Motor her karede kartın kırpma ve hedef durumunu soruyor; soru kartın bitmesini bekletiyor. Durumu burada tutup hemen cevaplarız.
 (()=>{const P=window.WebGL2RenderingContext&&WebGL2RenderingContext.prototype;if(!P)return;const sar=(n,f)=>{const g=P[n];P[n]=function(a,b,c){f(this,a,b);return g.apply(this,arguments)}};
@@ -18,9 +22,10 @@ const g=P.getParameter;P.getParameter=function(a){return a===3089?!!this._k:a===
 </script>
 <script src="oyun.js"></script>
 <script>
-const $=i=>document.getElementById(i),hata=t=>{$('y').style.display='grid';$('c').style.display='none';$('m').textContent=t};
+const yuk=window.yuk=v=>document.getElementById('yk').classList.toggle('a',!!v);
+const $=i=>document.getElementById(i),hata=t=>{$('y').style.display='grid';$('m').textContent=t};
 const eksik=Engine.getMissingFeatures({threads:false});
 if(eksik.length)hata('Bu tarayıcı oyunu açamıyor: '+eksik.join(', '));
-else new Engine({args:[],canvas:$('canvas'),canvasResizePolicy:2,executable:'oyun',mainPack:'oyun.pck',focusCanvas:true,fileSizes:{"oyun.pck":@PCK,"oyun.wasm":@WASM}}).startGame({onProgress(a,b){if(!b)return;$('c').firstChild.style.width=Math.max(2,a/b*100)+'%';if(a>=b)$('m').textContent='Ordular hazırlanıyor…'}})
+else new Engine({args:[],canvas:$('canvas'),canvasResizePolicy:2,executable:'oyun',mainPack:'oyun.pck',focusCanvas:true,fileSizes:{"oyun.pck":@PCK,"oyun.wasm":@WASM}}).startGame({})
 .then(()=>{$('y').style.display='none'},e=>hata('Oyun açılamadı. Sayfayı yenile. ('+(e.message||e)+')'));
 </script></body></html>

@@ -143,11 +143,15 @@ func soyle(m: String, s := 4.0) -> void:
 
 
 func ipucu(k: String, dok: String, fare: String) -> void:
-	if gor.has(k) or ip == k:
+	if gor.has(k) or ip == k or as_ >= 20:  # ipuçları yalnız ilk iki bölümde, birer kez
 		return
 	ip = k
+	ip_t = 0.0
 	ip_d = dok
 	ip_f = fare
+
+
+var ip_t := 0.0
 
 
 func ip_bit(k: String) -> void:
@@ -168,8 +172,11 @@ func kara(m: String, f: Callable, s := 1.4) -> void:  # karart, yazıyı göster
 	ptw = create_tween()
 	ptw.tween_property(perde, "modulate:a", 1.0, 0.7)
 	ptw.tween_interval(s if m != "" else 0.05)
+	ptw.tween_callback(ana.yukleniyor.bind(true))
+	ptw.tween_interval(0.12)
 	ptw.tween_callback(f)
 	ptw.tween_interval(0.35)
+	ptw.tween_callback(ana.yukleniyor.bind(false))
 	ptw.tween_callback(func():
 		if ks == null and kl.is_empty() and not kon.visible:
 			don = false)
@@ -253,6 +260,8 @@ func perde_ac(m: String, s: float, ac := 1.0) -> void:  # sahne kararmış açı
 	perde_y.text = m
 	don = true
 	ptw = create_tween()
+	ptw.tween_interval(0.1)
+	ptw.tween_callback(ana.yukleniyor.bind(false))
 	ptw.tween_interval(s)
 	ptw.tween_callback(func(): don = kon.visible)
 	ptw.tween_property(perde, "modulate:a", 0.0, ac)
@@ -764,6 +773,10 @@ func ciz(cn: Control, f: Font) -> void:
 		cn.draw_rect(Rect2(o.x / 2 - 60, 38, 120, 7), Color(0, 0, 0, 0.5))
 		cn.draw_rect(Rect2(o.x / 2 - 59, 39, 118 * fark, 5), Color("#e8b84a").lerp(Color("#e0463a"), fark))
 		metin(cn, f, "Fark ediliyorsun", 60, 12, Color(1, 0.85, 0.7))
+	if ip != "":
+		ip_t += ana.get_process_delta_time()
+		if ip_t > 9:  # okunmuştur
+			ip_bit(ip)
 	if ip != "":
 		metin(cn, f, ip_d if ana.dokunmatik else ip_f, 84, 16, Color("#ffd98a"))
 	if alt_t > 0:

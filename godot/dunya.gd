@@ -24,17 +24,36 @@ var sim_t := 1e9
 var renk_m: StandardMaterial3D
 var alevler: Array = []
 const ORT := {
-	aksam = {a = "#e9a77c", b = "#5a6a9c", g = "#ffb265", d = Vector3(-0.6, 0.5, 0.5), gr = "#ffd0a4", ge = 1.5, ar = "#c6cce6", ae = 1.25, sr = "#d59a78", s0 = 28, s1 = 150, at = 2.0},
-	gece = {a = "#26345a", b = "#080d1e", g = "#6f88c8", d = Vector3(-0.5, 0.62, 0.5), gr = "#a9c0ff", ge = 1.0, ar = "#6f8ad0", ae = 1.0, sr = "#1c2740", s0 = 14, s1 = 95, at = 5.0},
-	firtina = {a = "#2c3850", b = "#0d1322", g = "#3c4c74", d = Vector3(-0.45, 0.66, 0.4), gr = "#9db4ea", ge = 0.8, ar = "#7088c0", ae = 0.95, sr = "#222d44", s0 = 9, s1 = 78, at = 7.0},
+	aksam = {a = "#e9a77c", b = "#5a6a9c", g = "#ffb265", d = Vector3(-0.6, 0.5, 0.5), gr = "#ffd0a4", ge = 1.5, ar = "#c6cce6", ae = 1.25, sr = "#d3a288", s0 = 34, s1 = 175, at = 2.0},
+	gece = {a = "#26345a", b = "#080d1e", g = "#6f88c8", d = Vector3(-0.5, 0.62, 0.5), gr = "#a9c0ff", ge = 1.25, ar = "#7890d0", ae = 1.45, sr = "#1c2740", s0 = 14, s1 = 95, at = 5.0},
+	firtina = {a = "#2c3850", b = "#0d1322", g = "#3c4c74", d = Vector3(-0.45, 0.66, 0.4), gr = "#9db4ea", ge = 1.25, ar = "#7f96cc", ae = 2.3, sr = "#263350", s0 = 12, s1 = 88, at = 7.0},
 	gun = {a = "#cfd6d8", b = "#5c80ac", g = "#ffe6b8", d = Vector3(-0.45, 0.72, 0.4), gr = "#ffecce", ge = 1.4, ar = "#a9b8d2", ae = 0.98, sr = "#bcc3c4", s0 = 34, s1 = 165, at = 1.5},
-	kuru = {a = "#2a3a60", b = "#0a1024", g = "#7088c0", d = Vector3(-0.5, 0.6, 0.45), gr = "#a4bcf4", ge = 0.95, ar = "#6c84c0", ae = 0.95, sr = "#1e2a44", s0 = 14, s1 = 92, at = 7.0},
-	safak = {a = "#e0a08c", b = "#5a6690", g = "#ffa878", d = Vector3(0.7, 0.3, 0.45), gr = "#ffc09a", ge = 1.35, ar = "#aab0d0", ae = 1.1, sr = "#b9949a", s0 = 20, s1 = 115, at = 1.0},
+	kuru = {a = "#2a3a60", b = "#0a1024", g = "#7088c0", d = Vector3(-0.5, 0.6, 0.45), gr = "#a4bcf4", ge = 1.25, ar = "#7890cc", ae = 1.45, sr = "#1e2a44", s0 = 14, s1 = 92, at = 7.0},
+	safak = {a = "#e0a08c", b = "#5a6690", g = "#ffa878", d = Vector3(0.7, 0.3, 0.45), gr = "#ffc09a", ge = 1.45, ar = "#b2b6d2", ae = 1.4, sr = "#b99ca4", s0 = 24, s1 = 140, at = 1.0},
 	kizil = {a = "#edbd92", b = "#7a7090", g = "#ffcf90", d = Vector3(0.55, 0.55, 0.3), gr = "#ffdcb0", ge = 1.5, ar = "#c4b4c4", ae = 1.05, sr = "#d8a27c", s0 = 40, s1 = 175, at = 1.0},
 	taht = {a = "#1a1418", b = "#100c10", g = "#000000", d = Vector3(0.5, 0.7, -0.3), gr = "#ffcf9a", ge = 0.0, ar = "#9a96b4", ae = 1.25, sr = "#1a1216", s0 = 24, s1 = 70, at = 1.2},
 	culus = {a = "#d8c8b0", b = "#8a90a8", g = "#ffe6b8", d = Vector3(0.6, 0.55, -0.5), gr = "#ffe0b0", ge = 0.5, ar = "#ccc8cc", ae = 1.5, sr = "#c8b49a", s0 = 30, s1 = 90, at = 0.8},
-	magara = {a = "#0b0b12", b = "#07070c", g = "#000000", d = Vector3(0, 1, 0), gr = "#000000", ge = 0.0, ar = "#5a6488", ae = 0.5, sr = "#0a0a10", s0 = 8, s1 = 30, at = 7.5},
+	magara = {a = "#0b0b12", b = "#07070c", g = "#000000", d = Vector3(0, 1, 0), gr = "#000000", ge = 0.0, ar = "#6a7498", ae = 0.9, sr = "#0a0a10", s0 = 8, s1 = 30, at = 7.5},
 }
+# gök ve renk havası: kapalılık, bulutun aydınlık ve karanlık yüzü, yıldız, yer sisi, güneş saçılması, kontrast, doygunluk
+const HAVA := {
+	aksam = [0.42, "#ffd2a0", "#7d6480", 0.0, 0.26, 0.12, 1.05, 1.04],
+	gece = [0.35, "#5c74ac", "#141c34", 0.9, 0.40, 0.0, 1.0, 0.92],
+	firtina = [0.96, "#7488b0", "#1a2236", 0.0, 0.50, 0.0, 1.0, 0.90],
+	gun = [0.40, "#ffffff", "#8b9ab4", 0.0, 0.16, 0.10, 1.06, 1.06],
+	kuru = [0.30, "#5a72a8", "#121a30", 1.0, 0.40, 0.0, 1.0, 0.92],
+	safak = [0.52, "#ffcdb4", "#79708e", 0.05, 0.55, 0.16, 1.03, 1.04],
+	kizil = [0.50, "#ffdca4", "#8c6474", 0.0, 0.20, 0.16, 1.10, 1.05],
+	taht = [0.4, "#ffffff", "#808080", 0.0, 0.0, 0.0, 1.06, 1.0],
+	culus = [0.4, "#ffffff", "#909090", 0.0, 0.0, 0.0, 1.05, 1.02],
+	magara = [0.4, "#404040", "#101010", 0.0, 0.0, 0.0, 1.0, 0.95],
+}
+var kub_m := ShaderMaterial.new()
+var gk: MeshInstance3D
+var pus_m := ShaderMaterial.new()
+var cim: MultiMeshInstance3D
+var cim_m: ShaderMaterial
+var yansi := ""  # yansıması hesaplanmış ortam
 var yon := Vector3.UP
 var P := {}  # parça adı -> [[Mesh, Transform3D]]
 var koyulan := {}  # parça adı -> [Transform3D]
@@ -136,14 +155,15 @@ func _ready() -> void:
 	gokm.shader = load("res://gok.gdshader")
 	gok.sky_material = gokm
 	gok.radiance_size = Sky.RADIANCE_SIZE_64
-	env.background_mode = Environment.BG_SKY
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
 	env.sky = gok
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.35
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 0.88
+	env.adjustment_saturation = 1.0
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_density = 1.0
@@ -206,6 +226,9 @@ func _ready() -> void:
 	yagmur_kur()
 	if harita not in ["magara", "taht"]:
 		daglar()
+		kubbe_kur()
+		cim_kur()
+		pus_kur()
 	if hal.get("kis", false):
 		kar_kur()
 	isik(false)
@@ -220,9 +243,7 @@ func ortam(k: String) -> void:
 	var o: Dictionary = ORT[k]
 	gece = k == "gece"
 	yon = o.d.normalized()
-	for q in ["a", "b", "g"]:
-		gokm.set_shader_parameter(q, Color(o[q]))
-	gokm.set_shader_parameter("d", yon)
+	gok_kur(k, k, 0)
 	gunes.visible = o.ge > 0
 	gunes.look_at_from_position(Vector3.ZERO, -yon, Vector3.UP if absf(yon.y) < 0.99 else Vector3.RIGHT)
 	gunes.light_color = Color(o.gr)
@@ -236,6 +257,7 @@ func ortam(k: String) -> void:
 	taban = o.at
 	dag_renk(Color(o.sr), Color(o.a))
 	yagmur.visible = k == "firtina"
+	RenderingServer.global_shader_parameter_set("islak", 1.0 if k == "firtina" else (0.42 if harita == "meydan" and k == "safak" else 0.0))
 	sim_t = 7.0 if k == "firtina" else 1e9
 
 
@@ -246,9 +268,7 @@ func ortam_ara(x: String, y: String, k: float) -> void:  # iki ortam arası yumu
 	ortam_ad = x
 	gece = x == "kuru"
 	yon = p.d.normalized().slerp(q.d.normalized(), k)
-	for n in ["a", "b", "g"]:
-		gokm.set_shader_parameter(n, r.call(n))
-	gokm.set_shader_parameter("d", yon)
+	gok_kur(x, y, k)
 	gunes.visible = true
 	gunes.look_at_from_position(Vector3.ZERO, -yon)
 	gunes.light_color = r.call("gr")
@@ -262,6 +282,137 @@ func ortam_ara(x: String, y: String, k: float) -> void:  # iki ortam arası yumu
 		env.fog_depth_end = lerpf(p.s1, q.s1, k)
 	taban = lerpf(p.at, q.at, k)
 	dag_renk(r.call("sr"), r.call("a"))
+
+
+func gok_kur(x: String, y: String, k: float) -> void:
+	var p: Dictionary = ORT[x]
+	var q: Dictionary = ORT[y]
+	var hp: Array = HAVA[x]
+	var hq: Array = HAVA[y]
+	for n in ["a", "b", "g"]:
+		kub_m.set_shader_parameter(n, Color(p[n]).lerp(Color(q[n]), k))
+	kub_m.set_shader_parameter("d", yon)
+	kub_m.set_shader_parameter("ort", lerpf(hp[0], hq[0], k))
+	kub_m.set_shader_parameter("ac", Color(hp[1]).lerp(Color(hq[1]), k))
+	kub_m.set_shader_parameter("ko", Color(hp[2]).lerp(Color(hq[2]), k))
+	kub_m.set_shader_parameter("yil", lerpf(hp[3], hq[3], k))
+	pus_m.set_shader_parameter("bol", lerpf(hp[4], hq[4], k))
+	pus_m.set_shader_parameter("renk", Color(p.sr).lerp(Color(q.sr), k).lightened(0.12))
+	env.fog_sun_scatter = lerpf(hp[5], hq[5], k)
+	env.adjustment_contrast = lerpf(hp[6], hq[6], k)
+	env.adjustment_saturation = lerpf(hp[7], hq[7], k)
+	if yansi != x:  # yansıma haritası pahalı: yalnız ortam değişince
+		yansi = x
+		for n in ["a", "b", "g"]:
+			gokm.set_shader_parameter(n, Color(p[n]))
+		gokm.set_shader_parameter("d", p.d.normalized())
+
+
+func dok(ad: String) -> ImageTexture:
+	var im: Image = load("res://%s.png" % ad).get_image()
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
+
+
+func kubbe_kur() -> void:
+	var s := SphereMesh.new()
+	s.radius = 380
+	s.height = 760
+	s.radial_segments = 48
+	s.rings = 24
+	kub_m.shader = load("res://kubbe.gdshader")
+	kub_m.set_shader_parameter("bulut", dok("bulut"))
+	gk = MeshInstance3D.new()
+	gk.mesh = s
+	gk.material_override = kub_m
+	gk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gk.custom_aabb = AABB(Vector3.ONE * -400, Vector3.ONE * 800)
+	add_child(gk)
+
+
+var h_im: Image
+var o_im: Image
+
+
+func cim_kur() -> void:  # beş yapraklı ot öbeği, kahramanın çevresinde
+	var kis: bool = hal.get("kis", false)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 4
+	for i in 6:
+		var a := i * TAU / 6 + r.randf() * 0.6
+		var y := Vector3(sin(a), 0, cos(a))
+		var w := Vector3(y.z, 0, -y.x) * r.randf_range(0.011, 0.018)
+		var b := y * r.randf_range(0.02, 0.13)
+		var u := r.randf_range(0.20, 0.36)
+		var e := y * r.randf_range(0.05, 0.17)
+		var o := b + Vector3(0, u * 0.55, 0) + e * 0.35
+		var t0 := b + Vector3(0, u, 0) + e
+		for q in [[b - w, 0.0], [b + w, 0.0], [o + w * 0.8, 0.55], [b - w, 0.0], [o + w * 0.8, 0.55], [o - w * 0.8, 0.55], [o - w * 0.8, 0.55], [o + w * 0.8, 0.55], [t0, 1.0]]:
+			st.set_uv(Vector2(0, q[1]))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(q[0])
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = st.commit()
+	var n := 1100 if kis else 5200
+	mm.instance_count = n
+	var b_ := PackedFloat32Array()
+	b_.resize(n * 20)
+	for i in n:
+		var o := i * 20
+		b_[o] = 1
+		b_[o + 5] = 1
+		b_[o + 10] = 1
+		for k in 4:
+			b_[o + 12 + k] = 1
+			b_[o + 16 + k] = r.randf()
+	mm.buffer = b_
+	cim_m = ShaderMaterial.new()
+	cim_m.shader = load("res://cim.gdshader")
+	cim_m.set_shader_parameter("yuk", ImageTexture.create_from_image(h_im))
+	cim_m.set_shader_parameter("ort", ImageTexture.create_from_image(o_im))
+	cim_m.set_shader_parameter("kar", 1.0 if kis else 0.0)
+	cim_m.set_shader_parameter("boy", {kizilova = 0.85, payitaht = 0.8}.get(harita, 1.0) * (1.25 if hal.get("bahar", false) else 1.0))
+	cim = MultiMeshInstance3D.new()
+	cim.multimesh = mm
+	cim.material_override = cim_m
+	cim.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 150, 400))
+	cim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(cim)
+
+
+func pus_kur() -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = q
+	mm.instance_count = 34
+	for i in 34:
+		mm.set_instance_transform(i, Transform3D.IDENTITY)
+		mm.set_instance_color(i, Color.WHITE)
+		mm.set_instance_custom_data(i, Color(zar.randf(), zar.randf(), zar.randf(), zar.randf()))
+	pus_m.shader = load("res://pus.gdshader")
+	pus_m.set_shader_parameter("bulut", kub_m.get_shader_parameter("bulut"))
+	pus_m.set_shader_parameter("yuk", cim_m.get_shader_parameter("yuk"))
+	pus_m.render_priority = 1
+	var d := MultiMeshInstance3D.new()
+	d.multimesh = mm
+	d.material_override = pus_m
+	d.custom_aabb = AABB(Vector3(-200, -50, -200), Vector3(400, 150, 400))
+	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(d)
+
+
+func kalite(k: int) -> void:  # cihaz zorlanınca ot seyrelir
+	if cim:
+		cim.multimesh.visible_instance_count = int(cim.multimesh.instance_count * [1.0, 1.0, 0.75, 0.6, 0.45, 0.35, 0.25, 0.2][k])
 
 
 func dag_renk(sis: Color, ufuk: Color) -> void:
@@ -430,17 +581,28 @@ func zemin() -> void:
 		o1 = Color("#7d5236").srgb_to_linear()
 		o2 = Color("#a87a4a").srgb_to_linear()
 		to = Color("#8c5236").srgb_to_linear()
+	h_im = Image.create(n + 1, n + 1, false, Image.FORMAT_RH)
+	o_im = Image.create(n + 1, n + 1, false, Image.FORMAT_RGBA8)
 	for j in n + 1:
 		for i in n + 1:
 			var x := (float(i) / n - 0.5) * 240
 			var z := (float(j) / n - 0.5) * 240
 			V.append(Vector3(x, yer(x, z), z))
 			N.append(Vector3(yer(x - 0.5, z) - yer(x + 0.5, z), 1, yer(x, z - 0.5) - yer(x, z + 0.5)).normalized())
-			C.append(o1.lerp(o2, 0.5 + 0.5 * sin(x * 0.21 + sin(z * 0.17) * 2)).lerp(to, yol(x, z) * 0.92).linear_to_srgb())
+			C.append(o1.lerp(o2, 0.5 + 0.5 * sin(x * 0.21 + sin(z * 0.17) * 2)).lerp(to, yol(x, z) * 0.55).linear_to_srgb())
 			if kz and N[-1].y < 0.86:  # yamaçlarda kat kat kızıl kaya
 				var ky := V[-1].y * 1.15 + sin(x * 0.2) * 0.5
 				C[-1] = C[-1].lerp(Color("#7a3a26").lerp(Color("#a8603c"), 0.5 + 0.5 * sin(ky * 2.1)), smoothstep(0.86, 0.6, N[-1].y))
 			U.append(Vector2(i, j) * 70.0 / n)
+			var yl := yol(x, z)
+			h_im.set_pixel(i, j, Color(V[-1].y, 0, 0))
+			var sik := clampf(1.05 - yl * 1.9, 0, 1) * smoothstep(0.80, 0.93, N[-1].y) * (0.62 + 0.38 * sin(x * 0.19 + 2 * sin(z * 0.11)) * sin(z * 0.23))
+			if kz:
+				sik *= 0.45
+			if harita == "aldag" and DERE_D(Vector2(x, z)) < 2.2:
+				sik = 0
+			o_im.set_pixel(i, j, Color(C[-1], sik))
+			C[-1].a = yl
 	for j in n:
 		for i in n:
 			var a := j * (n + 1) + i
@@ -454,22 +616,12 @@ func zemin() -> void:
 	A[Mesh.ARRAY_INDEX] = I
 	var me := ArrayMesh.new()
 	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
-	var im := Image.create(256, 256, false, Image.FORMAT_RGB8)
-	for y in 256:
-		for x in 256:
-			var v := 0.8 + zar.randf() * 0.2
-			im.set_pixel(x, y, Color(v, v, v))
-	for i in 260:
-		var p := Vector2i(zar.randi() % 246, zar.randi() % 250)
-		var c := Color(0.68, 0.68, 0.68) if zar.randf() < 0.5 else Color(0.95, 0.95, 0.95)
-		im.fill_rect(Rect2i(p, Vector2i(2 + zar.randi() % 8, 1 + zar.randi() % 4)), c)
-	im.generate_mipmaps()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.albedo_texture = ImageTexture.create_from_image(im)
-	m.roughness = 1
-	m.metallic_specular = 0.2
+	var m := ShaderMaterial.new()
+	m.shader = load("res://zemin.gdshader")
+	m.set_shader_parameter("ren", dok("zemin_r"))
+	m.set_shader_parameter("egim", dok("zemin_e"))
+	m.set_shader_parameter("kar", 1.0 if kis else 0.0)
+	m.set_shader_parameter("kuru", 1.0 if harita == "taht" else (0.35 if kz else 0.0))
 	var d := MeshInstance3D.new()
 	d.mesh = me
 	d.material_override = m
@@ -640,6 +792,8 @@ func uzak_yol(q: Vector2, l: Array) -> float:
 
 func serp(n: Array, kac: int, uygun: Callable, s0: float, s1: float, batir := 0.05) -> void:
 	var k := 0
+	var ilk: String = n[0]
+	kac = int(kac * (0.4 if ilk.begins_with("Grass") else (1.7 if ilk.begins_with("Bush") or ilk.begins_with("Fern") else (1.33 if ilk.begins_with("Pine") or ilk.begins_with("Common") else 1.0))))  # yer otu cim_kur'dan
 	for i in kac * 14:
 		var q := Vector2(zar.randf_range(-112, 112), zar.randf_range(-112, 112))
 		if q.length() > 113 or not uygun.call(q):
@@ -1530,9 +1684,24 @@ func magara() -> void:
 
 # aynı parçadan hepsi tek seferde çizilir; büyük haritada 40 m'lik parçalara bölünür
 func yerlestir() -> void:
+	var bir := {}  # malzeme + 60 m kare -> SurfaceTool
+	var ser := {}
 	for n in koyulan:
 		if not P.has(n):
 			push_warning("parça yok: " + n)
+			continue
+		if not DOGA.any(func(w): return n.contains(w)):
+			for q in P[n]:
+				var me: Mesh = karli(q[0]) if hal.get("kis", false) else q[0]
+				for i in me.get_surface_count():
+					var m: Material = me.surface_get_material(i)
+					var az := ma_anahtar(m)
+					ser[az] = m
+					for x: Transform3D in koyulan[n]:
+						var k := [az, floori(x.origin.x / 60), floori(x.origin.z / 60)]
+						if not bir.has(k):
+							bir[k] = SurfaceTool.new()
+						bir[k].append_from(me, i, x * q[1])
 			continue
 		var kucuk: bool = n.begins_with("Grass") or n.begins_with("Fern")
 		var bol := {}
@@ -1556,12 +1725,29 @@ func yerlestir() -> void:
 				d.position = o
 				if harita == "kizilova" and not n.begins_with("Prop"):
 					d.material_override = bozkir_m(mm.mesh, kucuk)
+				d.lod_bias = 0.55
 				if kucuk:
 					d.visibility_range_end = 62
 				elif harita == "meydan":
 					d.visibility_range_end = 125
 				d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if kucuk else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 				add_child(d)
+	for k in bir:
+		var d := MeshInstance3D.new()
+		d.mesh = bir[k].commit()
+		d.material_override = ser[k[0]]
+		add_child(d)
+
+
+const DOGA := ["Tree", "Pine", "Grass", "Fern", "Bush", "Flower", "Rock", "Clover", "Plant", "Mushroom"]
+
+
+func ma_anahtar(m: Material) -> String:  # görünüşü aynı olan malzeme tek sayılır
+	if m is ShaderMaterial:
+		return "k%s%s%s%s" % [m.get_shader_parameter("doku"), m.get_shader_parameter("renk"), m.get_shader_parameter("esik"), m.get_shader_parameter("bol")]
+	if m is BaseMaterial3D:
+		return "%s%s%s%s%s%s" % [m.albedo_texture, m.albedo_color, m.normal_texture, m.transparency, m.roughness, m.metallic]
+	return "yok"
 
 
 func carp(h: RefCounted) -> void:
@@ -1591,6 +1777,13 @@ func carp(h: RefCounted) -> void:
 
 func adim(dt: float, _h: RefCounted) -> void:
 	t += dt
+	if gk:
+		var ka: Vector3 = get_parent().cam.global_position
+		gk.position = Vector3(ka.x, 0, ka.z)
+		kub_m.set_shader_parameter("flas", flas)
+		if not get_parent().kmt.acik:
+			var on := Vector2(sin(get_parent().cy), cos(get_parent().cy)) * 12.0
+			cim_m.set_shader_parameter("orta", Vector2(_h.x, _h.z) + on)
 	if kar:
 		kar.position = Vector3(_h.x, yer(_h.x, _h.z) + 8, _h.z) + Vector3(sin(get_parent().cy), 0, cos(get_parent().cy)) * 5
 	ates.light_energy = taban * (1 + 0.14 * sin(t * 13) + 0.1 * sin(t * 23))

@@ -28,6 +28,9 @@ func _ready() -> void:
 func isit(l: Array) -> void:  # parça ilk çalışta oyunu dondurmasın diye karanlıkta açılır
 	if not OS.has_feature("web"):
 		return
+	for q in ana.ses.values():  # kısa sesler de
+		if not AudioServer.is_stream_registered_as_sample(q):
+			AudioServer.register_stream_as_sample(q)
 	for ad in l:
 		if not AudioServer.is_stream_registered_as_sample(par[ad].stream):
 			AudioServer.register_stream_as_sample(par[ad].stream)

@@ -15,8 +15,11 @@ void vertex() {
 		NORMAL = d * NORMAL;
 	}
 }
+float hh(vec3 p) { return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }
+global uniform float islak;
 void fragment() {
-	ALBEDO = renk_ac(COLOR.rgb);
-	ROUGHNESS = 0.36;
+	float ez = hh(floor(ham * vec3(31.0, 23.0, 31.0))) * 0.6 + hh(floor(ham * vec3(190.0, 14.0, 190.0))) * 0.4;  // ezik ve çizik
+	ALBEDO = renk_ac(COLOR.rgb) * (0.74 + ez * 0.42);
+	ROUGHNESS = mix(0.26 + ez * 0.30, 0.18 + ez * 0.12, islak);
 	METALLIC = 0.82;
 }

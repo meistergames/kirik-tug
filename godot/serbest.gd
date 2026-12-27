@@ -511,8 +511,9 @@ func etkiler(p: Vector2) -> Array:  # yakındaki etkileşim
 			return [s, "Ganimeti al", func(): ganimet(i)]
 		if not D.haz[i] and p.distance_to(HAZ[i].p) < 2.8:
 			return [HAZ[i].p, "Kaz", func(): kaz(i)]
+	gonul = gonul.filter(func(g): return hk.k6.var_mi(g.u))
 	for g in gonul:
-		if p.distance_to(g.p) < 2.8:
+		if p.distance_to(Vector2(g.u.x, g.u.z)) < 2.8:
 			return [g.p, "Orduna kat", func(): gonullu_kon(g)]
 	return []
 
